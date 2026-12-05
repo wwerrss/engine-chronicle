@@ -8,8 +8,8 @@ import numpy as np
 from render import ELEMENT_REGISTRY, Renderer, load_plugins
 from audio.foley_library import synthesize_foley
 from core.scene_validator import validate_scene
-import sys as _sys, pathlib as _pl; _ld = str(_pl.Path(__file__).resolve().parent.parent / "_arsip" / "legacy_cleanup"); _sys.path.insert(0, _ld) if _ld not in _sys.path else None
-from smart_director import direct_documentary, parse_srt
+from graphics.caption_engine import parse_srt
+from smart_auto_director import direct_universal
 from v4_sound_designer import build_master_audio, extract_foley_events
 
 
@@ -83,16 +83,16 @@ class TestVoxNetflixSuite(unittest.TestCase):
         self.assertEqual(len(beats), 3)
 
         for style in ("vox", "johnny_harris", "netflix"):
-            doc = direct_documentary(srt, title="Jalur Energi", style=style, aspect="16:9")
+            doc = direct_universal(srt, style=style, width=1920, height=1080)
             rep = validate_scene(doc, registered_elements=set(ELEMENT_REGISTRY.keys()))
             self.assertTrue(rep.is_valid, f"Validation failed for {style}: {rep.errors}")
             self.assertEqual(len(doc["scenes"]), 3)
 
-        doc_vox = direct_documentary(
+        doc_vox = direct_universal(
             "Indonesia berada di jalur strategis. Krisis militer memicu pengawasan satelit.",
-            title="Nusantara",
             style="netflix",
-            aspect="9:16",
+            width=1080,
+            height=1920,
         )
         self.assertEqual((doc_vox["meta"]["width"], doc_vox["meta"]["height"]), (1080, 1920))
         with tempfile.TemporaryDirectory() as tmp:

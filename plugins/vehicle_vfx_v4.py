@@ -350,6 +350,8 @@ def _astar_ocean_path(
                 continue
             if blocked_arr[nr, nc] and nxt != goal_rc:
                 continue
+            if land_prep0.intersects(LineString([to_ll(*cur), to_ll(*nxt)])):
+                continue
             ng = cur_g + cost
             if ng < g_score.get(nxt, 1e18):
                 g_score[nxt] = ng

@@ -5,8 +5,7 @@ import numpy as np
 from render import ELEMENT_REGISTRY, Renderer, load_plugins
 from audio.foley_library import synthesize_foley
 from core.scene_validator import validate_scene
-import sys as _sys, pathlib as _pl; _ld = str(_pl.Path(__file__).resolve().parent.parent / "_arsip" / "legacy_cleanup"); _sys.path.insert(0, _ld) if _ld not in _sys.path else None
-from smart_director import direct_documentary
+from smart_auto_director import direct_universal
 
 
 class TestV6Masterpiece(unittest.TestCase):
@@ -69,7 +68,7 @@ class TestV6Masterpiece(unittest.TestCase):
             "Badai krisis militer memicu pengawasan satelit di laut."
         )
         for style in ("johnny_harris", "netflix"):
-            doc = direct_documentary(script, title="V6 Test", style=style)
+            doc = direct_universal(script, style=style)
             rep = validate_scene(doc, registered_elements=set(ELEMENT_REGISTRY.keys()))
             self.assertTrue(rep.is_valid, f"{style} validation failed: {rep.errors}")
 
