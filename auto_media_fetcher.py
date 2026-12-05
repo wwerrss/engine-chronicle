@@ -103,7 +103,10 @@ def _search_wikimedia_commons(query: str) -> Optional[Tuple[str, str]]:
 
 def _search_web_fallback(query: str) -> Optional[Tuple[str, str]]:
     try:
-        from duckduckgo_search import DDGS
+        try:
+            from ddgs import DDGS
+        except ImportError:
+            from duckduckgo_search import DDGS
         with DDGS() as ddgs:
             for r in ddgs.images(query, max_results=5):
                 u = r.get("image")
@@ -175,9 +178,15 @@ def _generate_editorial_fallback(query: str, out_path: str) -> str:
     return out_path.replace("\\", "/")
 
 
-def resolve_scene_media(scene_path: str, media_dir: str = "media", allow_offline_fallback: bool = True) -> int:
-    with open(scene_path, "r", encoding="utf-8") as f:
-        doc = json.load(f)
+def resolve_scene_media(
+    scene_path: str,
+    media_dir: str = "media",
+    allow_offline_fallback: bool = True,
+    doc: Optional[Dict[str, Any]] = None,
+) -> int:
+    if doc is None:
+        with open(scene_path, "r", encoding="utf-8") as f:
+            doc = json.load(f)
 
     fetched = 0
     changed = False

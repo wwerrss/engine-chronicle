@@ -112,17 +112,17 @@ def draw_board_canvas(R, ctx, it):
             noise = rng.normal(0.0, 14.0, (th // 2, tw // 2, 3)).astype(np.float32)
             speck = (rng.random((th // 2, tw // 2, 1)) > 0.92).astype(np.float32) * -28.0
             arr = np.clip(base + noise + speck, 20, 230).astype(np.uint8)
-            im = Image.fromarray(arr, "RGB").resize((tw, th), _BICUBIC)
+            im = Image.fromarray(arr).resize((tw, th), _BICUBIC)
         elif style == "parchment":
             base = np.array([216, 198, 166], dtype=np.float32)
             noise = rng.normal(0.0, 9.0, (th // 2, tw // 2, 1)).astype(np.float32)
             arr = np.clip(base + noise, 30, 245).astype(np.uint8)
-            im = Image.fromarray(arr, "RGB").resize((tw, th), _BICUBIC)
+            im = Image.fromarray(arr).resize((tw, th), _BICUBIC)
         else:
             base = np.array([24, 26, 30], dtype=np.float32)
             noise = rng.normal(0.0, 6.0, (th // 2, tw // 2, 1)).astype(np.float32)
             arr = np.clip(base + noise, 8, 80).astype(np.uint8)
-            im = Image.fromarray(arr, "RGB").resize((tw, th), _BICUBIC)
+            im = Image.fromarray(arr).resize((tw, th), _BICUBIC)
         return Sprite(im.convert("RGBA"), 0)
 
     tile = R._cache_spr(("board_tile", style, R.W, R.H), build_tile, 6)
@@ -253,7 +253,7 @@ def draw_torn_paper(R, ctx, it):
         shade = np.clip((edge - 0.65) / 0.35, 0.0, 1.0)[..., None] * 28.0
         arr = np.clip(np.array(base_rgb, dtype=np.float32)[None, None, :] + noise - shade, 0, 255).astype(np.uint8)
 
-        paper = Image.fromarray(arr, "RGB").convert("RGBA")
+        paper = Image.fromarray(arr).convert("RGBA")
         mask = _make_torn_mask(w, h, seed=seed, roughness=max(3, int(round(7 * k))))
         paper.putalpha(mask)
 
@@ -330,7 +330,7 @@ def draw_polaroid_card(R, ctx, it):
             arr = np.asarray(photo, dtype=np.float32)
             gray = 0.299 * arr[..., 0] + 0.587 * arr[..., 1] + 0.114 * arr[..., 2]
             sep = np.stack([gray * 1.06 + 14, gray * 0.96 + 6, gray * 0.80 - 6], axis=-1)
-            photo = Image.fromarray(np.clip(sep, 0, 255).astype(np.uint8), "RGB")
+            photo = Image.fromarray(np.clip(sep, 0, 255).astype(np.uint8))
 
         m = int(round(44 * k))
         cw, ch = card_w + m * 2, card_h + m * 2
@@ -581,10 +581,10 @@ def draw_desk_spotlight(R, ctx, it):
         lo = ambient * (0.85 if c_idx == 0 else (0.92 if c_idx == 1 else 1.08))
         light_small[..., c_idx] = lerp(1.0, lo + (hi - lo) * spot, a)
 
-    lm_img = Image.fromarray(np.clip(light_small * 128.0, 0, 255).astype(np.uint8), "RGB").resize((R.W, R.H), _BILINEAR)
+    lm_img = Image.fromarray(np.clip(light_small * 128.0, 0, 255).astype(np.uint8)).resize((R.W, R.H), _BILINEAR)
     lm = np.asarray(lm_img, dtype=np.float32) / 128.0
     lit = np.clip(np.asarray(ctx.canvas, dtype=np.float32) * lm, 0, 255).astype(np.uint8)
-    ctx.canvas.paste(Image.fromarray(lit, "RGB"), (0, 0))
+    ctx.canvas.paste(Image.fromarray(lit), (0, 0))
 
 
 # ---------------------------------------------------------------------------
@@ -620,7 +620,7 @@ def draw_board_postfx(R, ctx, it):
         for s in taps:
             shifted = img.transform(img.size, _AFFINE, (1.0, 0.0, dx * s, 0.0, 1.0, dy * s), resample=_BILINEAR)
             acc += np.asarray(shifted, dtype=np.float32)
-        img = Image.fromarray(np.clip(acc / (1.0 + len(taps)), 0, 255).astype(np.uint8), "RGB")
+        img = Image.fromarray(np.clip(acc / (1.0 + len(taps)), 0, 255).astype(np.uint8))
 
     # 2. Depth-of-Field (DoF)
     dof_b = float(it.get("dof_blur", 4.0)) * R.k
@@ -633,9 +633,9 @@ def draw_board_postfx(R, ctx, it):
         aspect = R.W / max(1.0, float(R.H))
         dist = np.hypot((xx / dw - float(fpos[0])) * aspect, yy / dh - float(fpos[1]))
         alpha_s = np.clip((dist - frad) / max(0.1, frad * 1.1), 0.0, 1.0)
-        alpha_full = np.asarray(Image.fromarray((alpha_s * 255).astype(np.uint8), "L").resize((R.W, R.H), _BILINEAR), dtype=np.float32)[..., None] / 255.0
+        alpha_full = np.asarray(Image.fromarray((alpha_s * 255).astype(np.uint8)).resize((R.W, R.H), _BILINEAR), dtype=np.float32)[..., None] / 255.0
         comp = np.asarray(img, dtype=np.float32) * (1.0 - alpha_full) + np.asarray(blurred, dtype=np.float32) * alpha_full
-        img = Image.fromarray(np.clip(comp, 0, 255).astype(np.uint8), "RGB")
+        img = Image.fromarray(np.clip(comp, 0, 255).astype(np.uint8))
 
     ctx.canvas.paste(img, (0, 0))
 

@@ -881,7 +881,7 @@ class Renderer:
             rng = np.random.default_rng(42)
             grain = rng.normal(0.0, 3.2, size=(H, W, 1)).astype(np.float32)
             arr = np.clip(arr + grain, 0, 255).astype(np.uint8)
-            img = Image.fromarray(arr, "RGB")
+            img = Image.fromarray(arr)
             d = ImageDraw.Draw(img)
             pad = max(24, int(min(W, H) * 0.032))
             d.rectangle([pad, pad, W - pad, H - pad], outline=(196, 184, 162), width=max(1, int(self.k)))
@@ -892,7 +892,7 @@ class Renderer:
             g = 18.0 + 26.0 * spot
             b = 28.0 + 38.0 * spot
             arr = np.stack([np.broadcast_to(r, (H, W)), np.broadcast_to(g, (H, W)), np.broadcast_to(b, (H, W))], axis=2)
-            img = Image.fromarray(np.clip(arr, 0, 255).astype(np.uint8), "RGB")
+            img = Image.fromarray(np.clip(arr, 0, 255).astype(np.uint8))
             d = ImageDraw.Draw(img)
             step = max(40, int(round(64 * self.k)))
             for gx in range(0, W, step):
@@ -908,7 +908,7 @@ class Renderer:
             g = 18.0 + 26.0 * spot
             b = 14.0 + 18.0 * spot
             arr = np.stack([np.broadcast_to(r, (H, W)), np.broadcast_to(g, (H, W)), np.broadcast_to(b, (H, W))], axis=2)
-            img = Image.fromarray(np.clip(arr, 0, 255).astype(np.uint8), "RGB")
+            img = Image.fromarray(np.clip(arr, 0, 255).astype(np.uint8))
             orb_layer = Image.new("RGBA", (W, H), (0, 0, 0, 0))
             od = ImageDraw.Draw(orb_layer)
             rng = np.random.default_rng(108)
@@ -926,7 +926,7 @@ class Renderer:
             g = 246.0 - 8.0 * dist
             b = 242.0 - 10.0 * dist
             arr = np.stack([np.broadcast_to(r, (H, W)), np.broadcast_to(g, (H, W)), np.broadcast_to(b, (H, W))], axis=2)
-            img = Image.fromarray(np.clip(arr, 0, 255).astype(np.uint8), "RGB")
+            img = Image.fromarray(np.clip(arr, 0, 255).astype(np.uint8))
         else:
             # Default non-map: "editorial_gradient" (cinematic charcoal-slate gradient)
             spot = np.clip(1.0 - dist * 0.9, 0.0, 1.0)
@@ -936,7 +936,7 @@ class Renderer:
             arr = np.stack([np.broadcast_to(r, (H, W)), np.broadcast_to(g, (H, W)), np.broadcast_to(b, (H, W))], axis=2)
             rng = np.random.default_rng(7)
             grain = rng.normal(0.0, 2.0, size=(H, W, 1)).astype(np.float32)
-            img = Image.fromarray(np.clip(arr + grain, 0, 255).astype(np.uint8), "RGB")
+            img = Image.fromarray(np.clip(arr + grain, 0, 255).astype(np.uint8))
 
         vstr = float(opts.get("vignette", 0.35 if bg_name in ("studio_paper", "light_clean") else 0.62))
         if vstr > 0:

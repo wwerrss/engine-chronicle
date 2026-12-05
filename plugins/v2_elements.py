@@ -125,7 +125,7 @@ def _apply_halftone(rgba, dot_step=6):
     # Campur 65% halftone agar warna arsip masih terbaca
     out[..., :3] = np.clip(rgb * (0.35 + 0.65 * dots), 0, 255)
     out[..., 3] = a
-    return Image.fromarray(out.astype(np.uint8), "RGBA")
+    return Image.fromarray(out.astype(np.uint8))
 
 
 def _apply_edge_distress(rgba, strength=2.6, seed=13):
@@ -139,16 +139,16 @@ def _apply_edge_distress(rgba, strength=2.6, seed=13):
     # Noise frekuensi rendah-menengah untuk merusak tepi secara organik
     nh, nw = max(2, h // 6), max(2, w // 6)
     n = rng.uniform(-1.0, 1.0, (nh, nw)).astype(np.float32)
-    n_img = Image.fromarray(((n + 1.0) * 127.5).astype(np.uint8), "L").resize((w, h), BILINEAR)
+    n_img = Image.fromarray(((n + 1.0) * 127.5).astype(np.uint8)).resize((w, h), BILINEAR)
     nf = (np.asarray(n_img, dtype=np.float32) / 127.5 - 1.0) * float(strength)
     # Erosi/dilasi ringan pada area tepi (0 < alpha < 255 atau dekat batas)
-    blur = np.asarray(Image.fromarray(a, "L").filter(ImageFilter.GaussianBlur(2.0)), dtype=np.float32)
+    blur = np.asarray(Image.fromarray(a).filter(ImageFilter.GaussianBlur(2.0)), dtype=np.float32)
     edge_band = (blur > 8) & (blur < 248)
     shifted = np.clip(blur + nf * 42.0, 0, 255)
     # Threshold agak tajam supaya tidak terlalu mulus (anti-aliasing koran/guntingan)
     cut = np.where(shifted > 128.0, 255, 0).astype(np.uint8)
     arr[..., 3] = np.where(edge_band, cut, a)
-    return Image.fromarray(arr, "RGBA")
+    return Image.fromarray(arr)
 
 
 def _apply_video_filter(img_rgb, flt):
@@ -171,7 +171,7 @@ def _apply_video_filter(img_rgb, flt):
         out = c0 * (1.0 - t) + c1 * t
     else:
         return img_rgb
-    return Image.fromarray(np.clip(out, 0, 255).astype(np.uint8), "RGB")
+    return Image.fromarray(np.clip(out, 0, 255).astype(np.uint8))
 
 
 def _rounded_mask(w, h, r):

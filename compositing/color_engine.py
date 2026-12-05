@@ -35,7 +35,7 @@ def alpha_composite_linear(bottom: Image.Image, top: Image.Image) -> Image.Image
     out_srgb = linear_to_srgb(out_lin)
 
     res = np.concatenate([out_srgb, np.clip(out_a, 0.0, 1.0)], axis=-1)
-    return Image.fromarray(np.clip(res * 255.0, 0.0, 255.0).astype(np.uint8), mode="RGBA")
+    return Image.fromarray(np.clip(res * 255.0, 0.0, 255.0).astype(np.uint8))
 
 
 def tone_map_aces(lin_rgb: np.ndarray) -> np.ndarray:
@@ -307,7 +307,7 @@ def apply_filmic_grade(
         lin = auto_shot_match(lin, target_stats=shot_match_stats)
 
     srgb_out = linear_to_srgb(lin)
-    out_img = Image.fromarray(np.clip(srgb_out * 255.0, 0.0, 255.0).astype(np.uint8), mode="RGB")
+    out_img = Image.fromarray(np.clip(srgb_out * 255.0, 0.0, 255.0).astype(np.uint8))
     return out_img.convert(orig_mode) if orig_mode != "RGB" else out_img
 
 
@@ -419,5 +419,5 @@ def apply_color_grade(
             lut_tensor, d_min, d_max = load_cube_lut(full_lut)
             srgb_out = apply_3d_lut(srgb_out, lut_tensor, d_min, d_max, strength=float(cfg.get("lut_strength", 1.0)))
 
-    out_img = Image.fromarray(np.clip(srgb_out * 255.0, 0.0, 255.0).astype(np.uint8), mode="RGB")
+    out_img = Image.fromarray(np.clip(srgb_out * 255.0, 0.0, 255.0).astype(np.uint8))
     return out_img.convert(orig_mode) if orig_mode != "RGB" else out_img

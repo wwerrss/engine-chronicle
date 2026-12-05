@@ -195,7 +195,7 @@ def _generate_cloud_tile(seed: int = 42) -> Image.Image:
     rgba[..., 1] = 247
     rgba[..., 2] = 255
     rgba[..., 3] = (cloud * 255.0).astype(np.uint8)
-    img = Image.fromarray(rgba, "RGBA")
+    img = Image.fromarray(rgba)
     return img.filter(ImageFilter.GaussianBlur(radius=2.5))
 
 
@@ -233,7 +233,7 @@ def draw_cloud_layer(R, ctx, it):
 
     arr = np.asarray(tile)
     shifted = np.roll(np.roll(arr, ox, axis=1), oy, axis=0)
-    cloud_img = Image.fromarray(shifted, "RGBA")
+    cloud_img = Image.fromarray(shifted)
     blit(canvas, Sprite(cloud_img, 0), 0, 0, a * opacity, 1.0)
 
 
@@ -247,7 +247,7 @@ def _tilt_shift_mask(W: int, H: int, focus_y: float = 0.50, band_half: float = 0
     m = np.clip((dist - band_half) / max(0.08, 0.50 - band_half), 0.0, 1.0)
     m = m * m * (3.0 - 2.0 * m)
     mask_2d = np.broadcast_to((m * 255.0).astype(np.uint8), (H, W))
-    return Image.fromarray(mask_2d, "L")
+    return Image.fromarray(mask_2d)
 
 
 @register_element(
@@ -285,4 +285,4 @@ def draw_cinema_lens(R, ctx, it):
         noise = rng.normal(0.0, 255.0 * grain, (R.H, R.W, 1)).astype(np.float32)
         arr = np.asarray(canvas, dtype=np.float32)
         arr[..., :3] = np.clip(arr[..., :3] + noise, 0.0, 255.0)
-        canvas.paste(Image.fromarray(arr.astype(np.uint8), canvas.mode))
+        canvas.paste(Image.fromarray(arr.astype(np.uint8)))

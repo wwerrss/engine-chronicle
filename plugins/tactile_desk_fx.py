@@ -678,11 +678,11 @@ class DeskLightingRig:
         tint[..., 2] = luma * (1.0 - 0.12 * warmth * (1.0 - beam * 0.5))
 
         tint_full = np.asarray(
-            Image.fromarray(np.clip(tint * 128.0, 0, 255).astype(np.uint8), "RGB").resize((W, H), Image.Resampling.BILINEAR),
+            Image.fromarray(np.clip(tint * 128.0, 0, 255).astype(np.uint8)).resize((W, H), Image.Resampling.BILINEAR),
             dtype=np.float32,
         ) / 128.0
         lit = np.clip(arr * tint_full, 0, 255).astype(np.uint8)
-        out = Image.fromarray(lit, mode="RGB")
+        out = Image.fromarray(lit)
 
         # Subtle dust motes di dalam sorotan lampu meja
         if dust_motes:
@@ -703,7 +703,7 @@ class DeskLightingRig:
                 p_arr = np.asarray(ptex.convert("RGB").resize((W, H), Image.Resampling.BILINEAR), dtype=np.float32) / 255.0
                 o_arr = np.asarray(out, dtype=np.float32)
                 o_arr = o_arr * (1.0 - paper_overlay + paper_overlay * p_arr)
-                out = Image.fromarray(np.clip(o_arr, 0, 255).astype(np.uint8), mode="RGB")
+                out = Image.fromarray(np.clip(o_arr, 0, 255).astype(np.uint8))
 
         return out
 

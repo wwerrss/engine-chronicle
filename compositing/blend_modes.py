@@ -38,7 +38,7 @@ def _from_lin_rgba(arr: np.ndarray) -> Image.Image:
     srgb = linear_to_srgb(np.clip(arr[..., :3], 0.0, 1.0))
     alpha = np.clip(arr[..., 3:4], 0.0, 1.0)
     out = np.concatenate([srgb, alpha], axis=-1)
-    return Image.fromarray((out * 255.0).astype(np.uint8), mode="RGBA")
+    return Image.fromarray((out * 255.0).astype(np.uint8))
 
 
 # ---------------------------------------------------------------------------
@@ -260,7 +260,7 @@ def apply_motion_blur(
 
     result = np.clip(accum / n, 0.0, 255.0).astype(np.uint8)
     out_mode = img.mode
-    out = Image.fromarray(result, mode="RGBA")
+    out = Image.fromarray(result)
     return out.convert(out_mode) if out_mode != "RGBA" else out
 
 

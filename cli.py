@@ -59,6 +59,9 @@ _R = None
 def _worker_init(data, cfg):
     global _R
     ASSETS.set_budget(cfg.get("cache_bytes", ASSETS.max_bytes))
+    if cfg.get("proxy"):
+        from video.video_decoder import set_proxy_mode
+        set_proxy_mode(True, scale=float(cfg.get("proxy_scale", 0.5)))
     load_plugins(cfg.get("plugin_dirs"), quiet=True)     # idempoten (fork: sudah dimuat; spawn: dimuat ulang)
     _R = Renderer(data, cfg)
 
@@ -81,11 +84,20 @@ def prepare_scene_v3(data: dict, args=None) -> dict:
     meta = data.setdefault("meta", {})
     base_dir = os.path.dirname(os.path.abspath(getattr(args, "scene", "scene.json"))) if args else "."
 
-    # 1. Terapkan composition preset jika didefinisikan di meta.preset
+    # 1. Terapkan style preset (v4_presets) & composition preset (layout_engine)
+    preset_name = meta.get("preset") or meta.get("style")
+    if preset_name:
+        try:
+            from v4_presets import STYLE_PRESETS, apply_style_preset
+            if str(preset_name).lower().strip() in STYLE_PRESETS:
+                data = apply_style_preset(data, str(preset_name))
+                meta = data.setdefault("meta", {})
+        except Exception as _exc:
+            logger.warning("[prepare_scene_v3] gagal menerapkan style preset v4_presets: %s", _exc)
     try:
-        from core.layout_engine import apply_composition_preset, adapt_scene_for_aspect
-        if meta.get("preset"):
-            data = apply_composition_preset(data, meta.get("preset"))
+        from core.layout_engine import COMPOSITION_PRESETS, apply_composition_preset, adapt_scene_for_aspect
+        if preset_name and str(preset_name).lower().strip() in COMPOSITION_PRESETS:
+            data = apply_composition_preset(data, str(preset_name))
             meta = data.setdefault("meta", {})
     except Exception as _exc:
         logger.warning("[prepare_scene_v3] gagal memuat modul opsional (core.layout_engine): %s", _exc)
@@ -172,6 +184,10 @@ def build_arg_parser() -> argparse.ArgumentParser:
     ap.add_argument("--export-nle", choices=["fcpxml", "premiere", "all"], default=None, help="ekspor timeline NLE (.fcpxml / .xml)")
     ap.add_argument("--storyboard", default=None, metavar="PNG", help="render contact-sheet storyboard PNG lalu keluar")
     ap.add_argument("--multi-format", nargs="+", default=None, metavar="ASPECT", help="produksi multi-rasio (mis. 16:9 9:16)")
+    ap.add_argument("--broadcast-audio", action="store_true", help="aktifkan broadcast mixer auto-ducking & LUFS normalization")
+    ap.add_argument("--from-script", default=None, metavar="TXT_OR_SRT", help="bangun scene & render otomatis dari naskah/SRT (produce_consistent_docu)")
+    ap.add_argument("--map-mode", default="paper_parchment", help="gaya peta seragam untuk --from-script (paper_parchment|paper_dark|natgeo|satellite_3d)")
+    ap.add_argument("--compile-chapters", default=None, metavar="JSON", help="kompilasi JSON daftar babak menjadi scene + master audio (docu_studio)")
     return ap
 
 
@@ -186,6 +202,30 @@ def _handle_early_commands(args, plugin_dirs: list[str]) -> bool:
             json.dump(build_init_scene(), f, ensure_ascii=False, indent=2)
         print("Ditulis: scene_contoh.json  (elemen terdaftar: " + ", ".join(e.name for e in sorted_elements()) + ")")
         return True
+    if getattr(args, "from_script", None):
+        from produce_consistent_docu import produce_video
+        produce_video(
+            script_or_srt=args.from_script,
+            map_mode=getattr(args, "map_mode", "paper_parchment"),
+            vo_wav=args.audio or "vo.wav",
+            out_mp4=args.out or "final_documentary.mp4",
+            aspect=args.aspect or "16:9",
+            fps=int(args.fps or 30),
+            ssaa=int(args.ssaa or 1),
+        )
+        return True
+    if getattr(args, "compile_chapters", None):
+        from docu_studio import compile_documentary
+        with open(args.compile_chapters, "r", encoding="utf-8") as f_ch:
+            ch_payload = json.load(f_ch)
+        chapters = ch_payload if isinstance(ch_payload, list) else ch_payload.get("chapters", [])
+        compile_documentary(
+            chapters=chapters,
+            out_json=args.scene if args.scene != "scene.json" else "longform_scene.json",
+            out_wav=args.out if (args.out and args.out.endswith(".wav")) else "longform_master.wav",
+            vo_path=args.audio,
+        )
+        return True
     return False
 
 
@@ -194,17 +234,13 @@ def _prepare_and_validate_scene(args) -> dict | None:
         raise SystemExit(f"File '{args.scene}' tidak ditemukan. Jalankan: python render.py --init")
     with open(args.scene, "r", encoding="utf-8") as f:
         data = json.load(f)
-    data = prepare_scene_v3(data, args)
 
     if getattr(args, "auto_media", False) or data.get("meta", {}).get("auto_media"):
         from auto_media_fetcher import resolve_scene_media
         m_dir = os.path.join(os.path.dirname(os.path.abspath(args.scene)), "fetched_media")
-        res = resolve_scene_media(args.scene, media_dir=m_dir, allow_offline_fallback=True)
-        if isinstance(res, dict):
-            data = res
-        elif isinstance(res, str) and os.path.exists(res):
-            with open(res, "r", encoding="utf-8") as f_res:
-                data = json.load(f_res)
+        resolve_scene_media(args.scene, media_dir=m_dir, allow_offline_fallback=True, doc=data)
+
+    data = prepare_scene_v3(data, args)
 
     if getattr(args, "storyboard", None):
         from export.storyboard_generator import render_storyboard_sheet
@@ -247,11 +283,13 @@ def _prepare_and_validate_scene(args) -> dict | None:
         try:
             from core.scene_validator import validate_scene
             val_base = os.path.dirname(os.path.abspath(getattr(args, "scene", "scene.json")))
+            _mx = data.get("meta", {}).get("extra_geojson")
+            _all_extra = ([_mx] if isinstance(_mx, str) else list(_mx or [])) + list(getattr(args, "extra_geojson", None) or [])
             val_rep = validate_scene(
                 data,
                 base_dir=val_base,
                 registered_elements=set(ELEMENT_REGISTRY.keys()),
-                extra_geojson_paths=getattr(args, "extra_geojson", None),
+                extra_geojson_paths=_all_extra or None,
             )
             for w in val_rep.warnings[:8]:
                 print(f"[validasi-warn] {w}")
@@ -277,7 +315,14 @@ def _resolve_render_config(args, data: dict, plugin_dirs: list[str]) -> tuple:
         audio = None
     out = args.out or meta.get("out") or "output_dokumenter.mp4"
     adur = wav_duration(audio) if audio else 0.0
-    ensure_geojson(args.geojson)
+    geojson_resolved = ensure_geojson(args.geojson)
+    use_proxy = bool(getattr(args, "proxy", False) or (getattr(args, "preview", None) is not None))
+    proxy_scale = float(getattr(args, "proxy_scale", 0.5))
+    try:
+        from video.video_decoder import set_proxy_mode
+        set_proxy_mode(use_proxy, scale=proxy_scale)
+    except Exception as _exc:
+        logger.warning("[_resolve_render_config] gagal mengatur proxy mode decoder: %s", _exc)
     scene_dir = os.path.dirname(os.path.abspath(args.scene))
     if not args.no_plugins:
         sp = os.path.join(scene_dir, "plugins")
@@ -293,8 +338,9 @@ def _resolve_render_config(args, data: dict, plugin_dirs: list[str]) -> tuple:
         elif hit not in extras:
             extras.append(hit)
     cfg = dict(
-        width=W, height=H, fps=fps, ssaa=args.ssaa, geojson=args.geojson,
+        width=W, height=H, fps=fps, ssaa=args.ssaa, geojson=geojson_resolved,
         audio_dur=adur, extra_geojson=extras, plugin_dirs=plugin_dirs, base_dir=scene_dir,
+        proxy=use_proxy, proxy_scale=proxy_scale,
     )
     _, _, total = normalize_scenes(data, adur)
     t_start = max(0.0, args.start)
@@ -419,7 +465,30 @@ def _encode_video_frames(args, data: dict, cfg: dict, cmd: list[str], f0: int, f
             errlog.seek(0)
             raise SystemExit("ffmpeg gagal:\n" + errlog.read().decode("utf-8", "ignore")[-1500:])
         meta_a = data.get("meta", {})
-        if meta_a.get("bgm") or (meta_a.get("sfx") or {}).get("enabled"):
+        use_bcast = bool(meta_a.get("broadcast_audio") or getattr(args, "broadcast_audio", False))
+        if use_bcast:
+            from audio_engine import render_broadcast_audio_track
+            tmp_vid = out + ".pre_audio.mp4"
+            tmp_wav = out + ".broadcast_master.wav"
+            os.replace(out, tmp_vid)
+            try:
+                fps_a = float(cfg.get("fps", meta_a.get("fps", 30)))
+                bdir_a = cfg.get("base_dir") or scene_dir
+                dur_a = (f1 - f0) / max(1.0, fps_a)
+                render_broadcast_audio_track(data, dur_a, tmp_wav, voice_path=audio, base_dir=bdir_a)
+                ffmpeg_bin = imageio_ffmpeg.get_ffmpeg_exe()
+                mux_res = subprocess.run(
+                    [ffmpeg_bin, "-y", "-hide_banner", "-loglevel", "error", "-i", tmp_vid, "-i", tmp_wav, "-map", "0:v:0", "-map", "1:a:0", "-c:v", "copy", "-c:a", "aac", "-b:a", "192k", "-shortest", out],
+                    capture_output=True, text=True,
+                )
+                if mux_res.returncode != 0:
+                    os.replace(tmp_vid, out)
+                    raise SystemExit(f"ffmpeg broadcast audio gagal: {mux_res.stderr}")
+            finally:
+                for _tmp_f in (tmp_vid, tmp_wav):
+                    if os.path.exists(_tmp_f):
+                        os.remove(_tmp_f)
+        elif meta_a.get("bgm") or (meta_a.get("sfx") or {}).get("enabled"):
             from audio_engine import mux_audio_v2
             tmp_vid = out + ".pre_audio.mp4"
             os.replace(out, tmp_vid)

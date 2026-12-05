@@ -145,7 +145,7 @@ def _build_cumulus_sprite_v9(size=640, variant=0, sun_az=315.0):
     g_f = np.clip(g_base*sd, 110, 255).astype(np.uint8)
     b_f = np.clip(b_base*sd, 130, 255).astype(np.uint8)
     a_f = np.clip(alpha*255, 0, 255).astype(np.uint8)
-    return Image.fromarray(np.stack([r_f,g_f,b_f,a_f], axis=2), "RGBA")
+    return Image.fromarray(np.stack([r_f, g_f, b_f, a_f], axis=2))
 
 def _get_cloud_sprites_v9(n_variants=5, size=560):
     key = (n_variants, size)
@@ -789,7 +789,7 @@ def _apply_vignette(canvas, W, H, strength=0.72):
     vig_factor=(vig_min+(1.0-vig_min)*vig)
     arr=np.array(canvas,dtype=np.float32)
     for ch in range(3): arr[:,:,ch]*=vig_factor
-    return Image.fromarray(np.clip(arr,0,255).astype(np.uint8),"RGBA")
+    return Image.fromarray(np.clip(arr, 0, 255).astype(np.uint8))
 
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 #  MAIN RENDER
@@ -805,7 +805,7 @@ def _render_cinema_map_9d(W, H, cx_lon, cy_lat, span_deg, tilt_deg=0.0,
 
     terrain_rgb = _render_terrain_9d(dem, rW, rH, cx_lon, cy_lat,
                                       sun_az=sun_az, sun_alt=20.0, tilt=tilt_deg)
-    canvas = Image.fromarray(terrain_rgb.astype(np.uint8),"RGB").resize((W,H),Image.LANCZOS).convert("RGBA")
+    canvas = Image.fromarray(terrain_rgb.astype(np.uint8)).resize((W,H),Image.LANCZOS).convert("RGBA")
 
     # Rivers
     rl=Image.new("RGBA",(W,H),(0,0,0,0)); rd=ImageDraw.Draw(rl)
@@ -886,7 +886,7 @@ def _handle_cinema_map(R, ctx, it):
                                    params=params, t=ctx.t)
     if alpha<1.0:
         arr=np.array(map_img,dtype=np.float32); arr[:,:,3]*=alpha
-        map_img=Image.fromarray(arr.astype(np.uint8),"RGBA")
+        map_img=Image.fromarray(arr.astype(np.uint8))
     ctx.canvas.paste(map_img,(0,0),map_img)
 
 # print("✅ cinema_map_v2.py V9D written — 9D terrain with specular highlights!")

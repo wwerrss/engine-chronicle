@@ -25,7 +25,8 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 
 import os as _os
-from render import EASINGS, YELLOW, clamp01, col, ease_io, get_font, lerp
+from easing import EASINGS, YELLOW, clamp01, col, ease_io, lerp
+from assets import get_font
 logger = logging.getLogger(__name__)
 BILINEAR = getattr(Image, "Resampling", Image).BILINEAR
 ASSETS = _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), "assets")
@@ -82,12 +83,12 @@ def _paper_overlay_arr(w: int, h: int) -> np.ndarray:
         rng = np.random.default_rng(99)
         lw, lh = max(16, w // 8), max(16, h // 8)
         coarse = rng.normal(0.0, 1.0, (lh, lw)).astype(np.float32)
-        coarse_img = Image.fromarray(np.clip(coarse * 45.0 + 128.0, 0, 255).astype(np.uint8), "L")
+        coarse_img = Image.fromarray(np.clip(coarse * 45.0 + 128.0, 0, 255).astype(np.uint8))
         coarse_up = (np.asarray(coarse_img.resize((w, h), BILINEAR), dtype=np.float32) - 128.0) / 45.0
 
         mw, mh = max(32, w // 2), max(32, h // 2)
         fine = rng.normal(0.0, 1.0, (mh, mw)).astype(np.float32)
-        fine_img = Image.fromarray(np.clip(fine * 45.0 + 128.0, 0, 255).astype(np.uint8), "L")
+        fine_img = Image.fromarray(np.clip(fine * 45.0 + 128.0, 0, 255).astype(np.uint8))
         fine_up = (np.asarray(fine_img.resize((w, h), BILINEAR), dtype=np.float32) - 128.0) / 45.0
 
         tex = 0.55 * coarse_up + 0.45 * fine_up
@@ -167,7 +168,7 @@ def blend_transition(img_a: Image.Image, img_b: Image.Image, p: float, tr: dict)
         a_arr = np.asarray(img_a, dtype=np.float32)
         b_arr = np.asarray(img_b, dtype=np.float32)
         out = a_arr * (1.0 - alpha[..., None]) + b_arr * alpha[..., None]
-        return Image.fromarray(np.clip(out, 0, 255).astype(np.uint8), "RGB")
+        return Image.fromarray(np.clip(out, 0, 255).astype(np.uint8))
 
     # Default: crossfade
     return Image.blend(img_a, img_b, p)
@@ -202,7 +203,7 @@ def apply_postfx(frame: Image.Image, postfx_cfg: dict | None, t: float, frame_id
     if grain_amt > 0:
         bank = _grain_bank(w, h)
         g_small = bank[frame_idx % bank.shape[0]]
-        g_img = Image.fromarray(np.clip(g_small * 48.0 + 128.0, 0, 255).astype(np.uint8), "L").resize((w, h), BILINEAR)
+        g_img = Image.fromarray(np.clip(g_small * 48.0 + 128.0, 0, 255).astype(np.uint8)).resize((w, h), BILINEAR)
         g_norm = (np.asarray(g_img, dtype=np.float32) - 128.0) / 48.0
         # Grain lebih terasa di midtone, lebih halus di highlight ekstrem
         arr += (g_norm * (grain_amt * 255.0))[..., None]
@@ -218,7 +219,7 @@ def apply_postfx(frame: Image.Image, postfx_cfg: dict | None, t: float, frame_id
         proj_flicker = 1.0 + n_val * (vig_flicker * 0.35)
         arr *= proj_flicker * (1.0 - vmask[..., None] * vig_strength)
 
-    out_img = Image.fromarray(np.clip(arr, 0, 255).astype(np.uint8), "RGB")
+    out_img = Image.fromarray(np.clip(arr, 0, 255).astype(np.uint8))
     if hal_cfg:
         try:
             from compositing.postfx_engine import apply_film_halation

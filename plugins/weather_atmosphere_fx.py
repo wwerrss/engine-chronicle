@@ -39,7 +39,7 @@ def _build_seamless_cloud_heightmap(size: int = 512, seed: int = 77) -> np.ndarr
         g = rng.uniform(0.0, 1.0, (grid_n, grid_n)).astype(np.float32)
         # Pad periodik agar tepi kiri-kanan & atas-bawah menyatu mulus
         g_pad = np.pad(g, 2, mode="wrap")
-        pil_g = Image.fromarray((g_pad * 255.0).astype(np.uint8), "L")
+        pil_g = Image.fromarray((g_pad * 255.0).astype(np.uint8))
         up_size = size + int(4 * (size / grid_n))
         up = np.asarray(pil_g.resize((up_size, up_size), Image.Resampling.BICUBIC), dtype=np.float32) / 255.0
         crop_off = int(2 * (size / grid_n))
@@ -129,7 +129,7 @@ def draw_volumetric_clouds(R, ctx, it):
         sh_rgba[..., 1] = 20
         sh_rgba[..., 2] = 30
         sh_rgba[..., 3] = np.clip(sh_alpha * 115.0 * a, 0, 255).astype(np.uint8)
-        sh_img = Image.fromarray(sh_rgba, "RGBA").resize((R.W, R.H), Image.Resampling.BILINEAR)
+        sh_img = Image.fromarray(sh_rgba).resize((R.W, R.H), Image.Resampling.BILINEAR)
         blit(ctx.canvas, Sprite(sh_img, 0), 0.0, 0.0, 1.0, 1.0)
 
     # 2. Lapisan awan 3D elevated (paralaks perspektif terhadap pusat kamera)
@@ -161,7 +161,7 @@ def draw_volumetric_clouds(R, ctx, it):
         c_rgba[..., ch] = np.clip(base_rgb[ch] + (top_rgb[ch] - base_rgb[ch]) * shade, 0, 255).astype(np.uint8)
     c_rgba[..., 3] = np.clip(cloud_alpha * 245.0 * a, 0, 255).astype(np.uint8)
 
-    cloud_img = Image.fromarray(c_rgba, "RGBA").resize((R.W, R.H), Image.Resampling.BILINEAR)
+    cloud_img = Image.fromarray(c_rgba).resize((R.W, R.H), Image.Resampling.BILINEAR)
     blit(ctx.canvas, Sprite(cloud_img, 0), 0.0, 0.0, 1.0, 1.0)
 
 

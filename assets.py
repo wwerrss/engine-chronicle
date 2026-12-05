@@ -326,6 +326,13 @@ def layout_marked(text, font, max_w):
 def ensure_geojson(path):
     if os.path.exists(path) and os.path.getsize(path) > 100_000:
         return path
+    _base = os.path.dirname(os.path.abspath(__file__))
+    for _cand in (
+        os.path.join(_base, "assets", "earth", os.path.basename(path)),
+        os.path.join(_base, "assets", os.path.basename(path)),
+    ):
+        if os.path.exists(_cand) and os.path.getsize(_cand) > 100_000:
+            return _cand
     last = None
     for url in GEOJSON_URLS:
         try:

@@ -57,13 +57,13 @@ def apply_optical_bloom(
 
     dw, dh = max(32, w // 4), max(32, h // 4)
     bright_u8 = np.clip(linear_to_srgb(bright_lin) * 255.0, 0.0, 255.0).astype(np.uint8)
-    glow_small = Image.fromarray(bright_u8, mode="RGB").resize((dw, dh), Image.Resampling.BILINEAR)
+    glow_small = Image.fromarray(bright_u8).resize((dw, dh), Image.Resampling.BILINEAR)
     glow_blurred = glow_small.filter(ImageFilter.GaussianBlur(radius=max(1.0, float(radius) * 0.25)))
     glow_full = glow_blurred.resize((w, h), Image.Resampling.BILINEAR)
 
     glow_lin = srgb_to_linear(np.asarray(glow_full, dtype=np.float32) / 255.0)
     combined = linear_to_srgb(lin + glow_lin * inten)
-    return Image.fromarray(np.clip(combined * 255.0, 0.0, 255.0).astype(np.uint8), mode="RGB")
+    return Image.fromarray(np.clip(combined * 255.0, 0.0, 255.0).astype(np.uint8))
 
 
 def apply_film_halation(
@@ -82,7 +82,7 @@ def apply_film_halation(
     hi_mask = np.clip((lum - float(threshold)) / max(1e-4, 1.0 - float(threshold)), 0.0, 1.0)
 
     dw, dh = max(32, w // 3), max(32, h // 3)
-    mask_img = Image.fromarray((hi_mask * 255.0).astype(np.uint8), mode="L").resize((dw, dh), Image.Resampling.BILINEAR)
+    mask_img = Image.fromarray((hi_mask * 255.0).astype(np.uint8)).resize((dw, dh), Image.Resampling.BILINEAR)
     blur_wide = np.asarray(mask_img.filter(ImageFilter.GaussianBlur(radius=max(1.0, radius * 0.35))).resize((w, h)), dtype=np.float32) / 255.0
     blur_tight = np.asarray(mask_img.filter(ImageFilter.GaussianBlur(radius=max(0.8, radius * 0.16))).resize((w, h)), dtype=np.float32) / 255.0
 
@@ -92,7 +92,7 @@ def apply_film_halation(
     hal[..., 2] = blur_tight * 0.04 * inten
 
     out = 1.0 - (1.0 - rgb) * (1.0 - np.clip(hal, 0.0, 1.0))
-    return Image.fromarray(np.clip(out * 255.0, 0.0, 255.0).astype(np.uint8), mode="RGB")
+    return Image.fromarray(np.clip(out * 255.0, 0.0, 255.0).astype(np.uint8))
 
 
 def apply_depth_of_field(
@@ -127,7 +127,7 @@ def apply_depth_of_field(
     blur_arr = np.asarray(blurred_img.convert("RGB"), dtype=np.float32)
 
     out = sharp_arr * (1.0 - blur_alpha) + blur_arr * blur_alpha
-    return Image.fromarray(np.clip(out, 0.0, 255.0).astype(np.uint8), mode="RGB")
+    return Image.fromarray(np.clip(out, 0.0, 255.0).astype(np.uint8))
 
 
 def apply_film_grain_and_ca(
@@ -172,7 +172,7 @@ def apply_film_grain_and_ca(
         mid_weight = 4.0 * lum * (1.0 - lum)
         arr = np.clip(arr + noise * (0.35 + 0.65 * mid_weight), 0.0, 1.0)
 
-    return Image.fromarray(np.clip(arr * 255.0, 0.0, 255.0).astype(np.uint8), mode="RGB")
+    return Image.fromarray(np.clip(arr * 255.0, 0.0, 255.0).astype(np.uint8))
 
 
 def run_cinematic_postfx(
@@ -261,7 +261,7 @@ def run_cinematic_postfx(
         if p_tex is not None:
             rgb_arr = np.asarray(out.convert("RGB"), dtype=np.float32) / 255.0
             blend = np.clip(rgb_arr * (1.0 - paper_amt + paper_amt * p_tex), 0.0, 1.0)
-            out = Image.fromarray((blend * 255.0).astype(np.uint8), mode="RGB")
+            out = Image.fromarray((blend * 255.0).astype(np.uint8))
 
     vig_amt = float(meta.get("vignette_overlay", 0.0))
     if vig_amt > 1e-4:
@@ -270,7 +270,7 @@ def run_cinematic_postfx(
         if v_tex is not None and v_tex.ndim == 3 and v_tex.shape[2] >= 4:
             alpha = np.clip(v_tex[..., 3:4] * vig_amt, 0.0, 1.0)
             rgb_arr = np.asarray(out.convert("RGB"), dtype=np.float32) / 255.0
-            out = Image.fromarray(np.clip(rgb_arr * (1.0 - alpha) * 255.0, 0.0, 255.0).astype(np.uint8), mode="RGB")
+            out = Image.fromarray(np.clip(rgb_arr * (1.0 - alpha) * 255.0, 0.0, 255.0).astype(np.uint8))
 
     # P2C — Tracked Power Window Vignette
     tv_cfg = meta.get("tracked_vignette")
@@ -327,5 +327,5 @@ def apply_tracked_vignette(
     orig_mode = image.mode
     rgb_arr = np.asarray(image.convert("RGB"), dtype=np.float32) / 255.0
     out_arr = np.clip(rgb_arr * darken, 0.0, 1.0)
-    out_img = Image.fromarray((out_arr * 255.0).astype(np.uint8), mode="RGB")
+    out_img = Image.fromarray((out_arr * 255.0).astype(np.uint8))
     return out_img.convert(orig_mode) if orig_mode != "RGB" else out_img

@@ -54,7 +54,7 @@ def _paper_noise_tile(w: int, h: int, seed: int = 1973) -> np.ndarray:
     rng = np.random.default_rng(seed)
     coarse = rng.normal(0.0, 5.5, (max(16, h // 4), max(16, w // 4))).astype(np.float32)
     fine = rng.normal(0.0, 4.0, (h, w)).astype(np.float32)
-    c_img = Image.fromarray(np.clip(coarse + 128.0, 0, 255).astype(np.uint8), "L").resize((w, h), Image.Resampling.BILINEAR)
+    c_img = Image.fromarray(np.clip(coarse + 128.0, 0, 255).astype(np.uint8)).resize((w, h), Image.Resampling.BILINEAR)
     c_arr = np.asarray(c_img, dtype=np.float32) - 128.0
     return (c_arr * 0.65 + fine * 0.55)[..., None]
 
@@ -176,7 +176,7 @@ def _render_paper_basemap(cam, W: int, H: int, style: str, relief_strength: floa
     # Tekstur serat kertas + vignette tepi halus
     noise = _paper_noise_tile(rw, rh)
     rgb = np.clip(rgb + noise, 0, 255).astype(np.uint8)
-    base_img = Image.fromarray(rgb, "RGB").resize((W, H), Image.Resampling.BILINEAR).convert("RGBA")
+    base_img = Image.fromarray(rgb).resize((W, H), Image.Resampling.BILINEAR).convert("RGBA")
 
     if folds or compass:
         d = ImageDraw.Draw(base_img, "RGBA")

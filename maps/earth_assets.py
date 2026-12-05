@@ -182,7 +182,7 @@ def load_earth_textures(asset_dir: str = ASSET_DIR) -> Dict[str, np.ndarray]:
         land_mask = (topo > 0.08).astype(np.float32)
 
     # 4. Bathymetry Coastal Shelf & Crisp Coastline Edge
-    land_pil = Image.fromarray((land_mask * 255.0).astype(np.uint8), mode="L")
+    land_pil = Image.fromarray((land_mask * 255.0).astype(np.uint8))
     blur_near = np.asarray(land_pil.filter(ImageFilter.GaussianBlur(radius=4.0)), dtype=np.float32) / 255.0
     blur_far = np.asarray(land_pil.filter(ImageFilter.GaussianBlur(radius=16.0)), dtype=np.float32) / 255.0
     ocean_only = 1.0 - land_mask
@@ -210,7 +210,7 @@ def load_earth_textures(asset_dir: str = ASSET_DIR) -> Dict[str, np.ndarray]:
     # 7. Subtle Archival Paper Grain (untuk gaya Johnny Harris)
     rng = np.random.default_rng(42)
     grain = rng.normal(0.0, 1.0, size=(H // 2, W // 2)).astype(np.float32)
-    grain_pil = Image.fromarray(np.clip((grain * 0.18 + 0.5) * 255.0, 0, 255).astype(np.uint8), mode="L")
+    grain_pil = Image.fromarray(np.clip((grain * 0.18 + 0.5) * 255.0, 0, 255).astype(np.uint8))
     paper_grain = np.asarray(grain_pil.resize((W, H), Image.Resampling.BILINEAR), dtype=np.float32) / 255.0 - 0.5
 
     tex = {

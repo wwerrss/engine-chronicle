@@ -460,7 +460,7 @@ class CinemaGlobeRenderer:
             vig = 1.0 - vig_str * np.clip((rad2 - 0.35) / 1.15, 0.0, 1.0)
             arr = arr * vig[..., None]
 
-        return Image.fromarray((np.clip(arr, 0.0, 1.0) * 255.0).astype(np.uint8), mode="RGB")
+        return Image.fromarray((np.clip(arr, 0.0, 1.0) * 255.0).astype(np.uint8))
 
     def render_frame(
         self,
@@ -697,7 +697,7 @@ class CinemaGlobeRenderer:
         rgb = np.clip(rgb, 0.0, 1.0)
         out = bg.copy()
         out[valid] = bg[valid] * (1.0 - alpha_valid[:, None]) + rgb * alpha_valid[:, None]
-        img = Image.fromarray((np.clip(out, 0.0, 1.0) * 255.0).astype(np.uint8), mode="RGB")
+        img = Image.fromarray((np.clip(out, 0.0, 1.0) * 255.0).astype(np.uint8))
 
         should_borders = self.show_country_borders if draw_borders is None else draw_borders
         if should_borders:

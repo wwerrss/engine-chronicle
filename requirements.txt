@@ -1,9 +1,7 @@
-numpy>=1.26.0,<3.0.0
-Pillow>=10.2.0,<12.0.0
-av>=12.0.0
+numpy>=1.24.0
+Pillow>=10.0.0
 imageio-ffmpeg>=0.4.9
-scipy>=1.11.0
+scipy>=1.10.0
 shapely>=2.0.0
-torch>=2.0.0
-openai-whisper>=20231117
-duckduckgo-search>=6.0.0
+ddgs>=6.0.0
+pytest>=8.0.0

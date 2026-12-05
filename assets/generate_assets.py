@@ -252,7 +252,7 @@ def generate_textures(out_dir: str = TEX_DIR, width: int = 1920, height: int = 1
     # 1. paper_crumpled.png (1920x1080 RGB warm paper + organic creases)
     low_h, low_w = 135, 240
     coarse = rng.normal(0.0, 1.0, size=(low_h, low_w)).astype(np.float32)
-    coarse_img = Image.fromarray(np.clip((coarse * 0.25 + 0.5) * 255.0, 0, 255).astype(np.uint8), mode="L")
+    coarse_img = Image.fromarray(np.clip((coarse * 0.25 + 0.5) * 255.0, 0, 255).astype(np.uint8))
     coarse_up = coarse_img.resize((width, height), Image.Resampling.BICUBIC).filter(ImageFilter.GaussianBlur(radius=4.0))
     c_arr = np.asarray(coarse_up, dtype=np.float32) / 255.0 - 0.5
     # Tambahkan lipatan tajam (ridge) dari absolut gradien
@@ -267,20 +267,20 @@ def generate_textures(out_dir: str = TEX_DIR, width: int = 1920, height: int = 1
         np.clip(base_val * 224.0, 0, 255),
     ], axis=-1).astype(np.uint8)
     p = os.path.join(out_dir, "paper_crumpled.png")
-    Image.fromarray(paper_rgb, mode="RGB").save(p, optimize=True)
+    Image.fromarray(paper_rgb).save(p, optimize=True)
     created.append(p)
 
     # 2. film_grain.png (1920x1080 L mid-gray centered grain)
     grain_small = rng.normal(0.0, 1.0, size=(height // 2, width // 2)).astype(np.float32)
     grain_mid = np.asarray(
-        Image.fromarray(np.clip((grain_small * 0.16 + 0.5) * 255.0, 0, 255).astype(np.uint8), mode="L")
+        Image.fromarray(np.clip((grain_small * 0.16 + 0.5) * 255.0, 0, 255).astype(np.uint8))
         .resize((width, height), Image.Resampling.BILINEAR),
         dtype=np.float32,
     )
     grain_fine = rng.normal(0.0, 16.0, size=(height, width)).astype(np.float32)
     grain_u8 = np.clip(grain_mid * 0.65 + 128.0 * 0.35 + grain_fine, 0, 255).astype(np.uint8)
     p = os.path.join(out_dir, "film_grain.png")
-    Image.fromarray(grain_u8, mode="L").save(p, optimize=True)
+    Image.fromarray(grain_u8).save(p, optimize=True)
     created.append(p)
 
     # 3. halftone_dots.png (1920x1080 L editorial halftone grid)
@@ -296,7 +296,7 @@ def generate_textures(out_dir: str = TEX_DIR, width: int = 1920, height: int = 1
     dots = np.clip((0.30 - dist) * 5.5, 0.0, 1.0)
     dots_u8 = np.clip(dots * 255.0, 0, 255).astype(np.uint8)
     p = os.path.join(out_dir, "halftone_dots.png")
-    Image.fromarray(dots_u8, mode="L").save(p, optimize=True)
+    Image.fromarray(dots_u8).save(p, optimize=True)
     created.append(p)
 
     # 4. vignette.png (1920x1080 RGBA black with radial alpha edge darkening)
@@ -307,7 +307,7 @@ def generate_textures(out_dir: str = TEX_DIR, width: int = 1920, height: int = 1
     vig_rgba = np.zeros((height, width, 4), dtype=np.uint8)
     vig_rgba[..., 3] = np.clip(vig_alpha * 220.0, 0, 255).astype(np.uint8)
     p = os.path.join(out_dir, "vignette.png")
-    Image.fromarray(vig_rgba, mode="RGBA").save(p, optimize=True)
+    Image.fromarray(vig_rgba).save(p, optimize=True)
     created.append(p)
 
     # 5. dust_scratches.png (1920x1080 RGBA film dust & fine vertical scratches)
@@ -645,14 +645,14 @@ def build_tactile_props_library(out_dir: str = PROPS_DIR) -> List[str]:
     bw, bh = 960, 540
     cork_n = rng.normal(0.0, 18.0, size=(bh, bw)).astype(np.float32)
     cork_c = rng.normal(0.0, 12.0, size=(bh // 6, bw // 6)).astype(np.float32)
-    cork_up = np.asarray(Image.fromarray(np.clip(cork_c + 128, 0, 255).astype(np.uint8), "L").resize((bw, bh), Image.Resampling.BILINEAR), dtype=np.float32) - 128.0
+    cork_up = np.asarray(Image.fromarray(np.clip(cork_c + 128, 0, 255).astype(np.uint8)).resize((bw, bh), Image.Resampling.BILINEAR), dtype=np.float32) - 128.0
     cork_rgb = np.stack([
         np.clip(164.0 + cork_n * 0.7 + cork_up * 0.8, 70, 220),
         np.clip(122.0 + cork_n * 0.6 + cork_up * 0.7, 50, 185),
         np.clip(78.0 + cork_n * 0.4 + cork_up * 0.5, 30, 140),
     ], axis=-1).astype(np.uint8)
     p = os.path.join(out_dir, "corkboard_bg.png")
-    Image.fromarray(cork_rgb, mode="RGB").save(p, optimize=True)
+    Image.fromarray(cork_rgb).save(p, optimize=True)
     created.append(p)
 
     y_g, x_g = np.mgrid[0:bh, 0:bw].astype(np.float32)
@@ -663,7 +663,7 @@ def build_tactile_props_library(out_dir: str = PROPS_DIR) -> List[str]:
         np.clip(22.0 + grain_w * 0.45, 8, 55),
     ], axis=-1).astype(np.uint8)
     p = os.path.join(out_dir, "dark_wood_desk.png")
-    Image.fromarray(wood_rgb, mode="RGB").save(p, optimize=True)
+    Image.fromarray(wood_rgb).save(p, optimize=True)
     created.append(p)
 
     return created

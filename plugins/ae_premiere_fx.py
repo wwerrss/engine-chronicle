@@ -33,7 +33,7 @@ logger = logging.getLogger(__name__)
 
 def _apply_canvas_array(canvas: Image.Image, arr: np.ndarray) -> None:
     """Tulis kembali array RGB/RGBA ke ctx.canvas secara in-place."""
-    out = Image.fromarray(np.clip(arr, 0, 255).astype(np.uint8), mode=canvas.mode)
+    out = Image.fromarray(np.clip(arr, 0, 255).astype(np.uint8))
     canvas.paste(out, (0, 0))
 
 
@@ -232,7 +232,7 @@ def draw_light_leak(R, ctx, it):
         leak[..., 2] = np.clip(g1 * 0.10, 0, 1)
 
     leak_u8 = np.clip(leak * inten * 255.0, 0, 255).astype(np.uint8)
-    leak_img = Image.fromarray(leak_u8, "RGB").resize((R.W, R.H), Image.Resampling.BILINEAR)
+    leak_img = Image.fromarray(leak_u8).resize((R.W, R.H), Image.Resampling.BILINEAR)
     if ctx.canvas.mode == "RGBA":
         base_rgb = ctx.canvas.convert("RGB")
         blended = ImageChops.screen(base_rgb, leak_img).convert("RGBA")

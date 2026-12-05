@@ -139,4 +139,4 @@ def gpu_gaussian_blur(img: Image.Image, radius: float) -> Image.Image:
     t = F.conv2d(t, kx, groups=c)
     t = F.conv2d(t, ky, groups=c)
     out = tensor_to_numpy_u8(t)
-    return Image.fromarray(out, mode=img.mode)
+    return Image.fromarray(out)

@@ -90,7 +90,7 @@ def _paper_texture(w: int, h: int, base_rgb=(244, 238, 226), seed: int = 7) -> I
     edge = np.maximum(np.abs((xx / max(1, w) - 0.5) * 2), np.abs((yy / max(1, h) - 0.5) * 2))
     shade = np.clip((edge - 0.72) / 0.28, 0.0, 1.0)[..., None] * 18.0
     arr = np.clip(base + grain - shade, 0, 255).astype(np.uint8)
-    im = Image.fromarray(arr, "RGB").convert("RGBA")
+    im = Image.fromarray(arr).convert("RGBA")
     return im
 
 
