@@ -1,0 +1,26 @@
+PANDUAN KONVERSI .SRT -> SCENE.JSON UNTUK ENGINE GARISPETA V4
+================================================================
+Salin prompt berikut bersama isi file .srt Anda ke AI:
+
+Buatkan file scene.json lengkap untuk engine GarisPeta V4 berdasarkan file .srt berikut.
+Aturan wajib:
+1. Sesuaikan bahasa label UI dengan bahasa naskah: gunakan "SUMBER:"/"LEGENDA" untuk naskah Indonesia, atau "SOURCE:"/"LEGEND" untuk naskah Inggris.
+2. Pada scene pembuka, gunakan transisi Globe 3D ke peta datar:
+   "globeTransition": [{"t": 0.0, "until": 2.6, "from_lon": <lon-40>, "from_lat": <lat+15>, "morph_from": 0.0, "morph_to": 1.0}]
+   dan "maskedTitle" di pojok kiri atas ("pos": [0.04, 0.05]).
+3. Pada setiap scene peta, aktifkan lapisan informatif NatGeo:
+   - "natgeoTerrain": [{"t": <start>, "style": "natgeo_dark", "opacity": 0.70}]
+   - "mapLabels": [{"t": <start>, "oceans": true, "countries": true, "cities": true}]
+   - "scaleBar": [{"t": <start>, "pos": [0.04, 0.91]}]
+   - "insetLocator": [{"t": <start>, "pos": [0.80, 0.72]}] (untuk zoom regional/lokal)
+4. Gunakan elemen visualisasi sesuai isi narasi:
+   - Sorot negara: "region": [{"t": <t>, "name": "<Nama Negara Inggris Natural Earth>", "fill": "#E11D48", "alpha": 0.45}]
+   - Perbandingan data antarnegara: "choropleth": [{"t": <t>, "values": {"Indonesia": 80, ...}, "ramp": "amber_red"}]
+   - Panah aliran perdagangan/militer/migrasi: "flowArrow": [{"t": <t>, "from": [lon1, lat1], "to": [lon2, lat2], "color": "#F59E0B", "width": 13, "label": "<INFO>"}]
+   - Peta titik: "dotMap": [{"t": <t>, "points": [{"lon": x, "lat": y, "value": 100, "label": "Kota"}]}]
+   - Angka/statistik: "statCounter": [{"t": <t>, "value": 45, "suffix": "%", "label": "<KETERANGAN>", "pos": [0.16, 0.72]}]
+   - Sengketa geopolitik: "disputeZone": [{"t": <t>, "preset": "natuna_utara|laut_cina_selatan|ambalat|kashmir|taiwan", "perspective": "neutral|indonesia|international"}]
+   - Kredit sumber: "sourceCard": [{"t": <t>, "source": "<Nama Sumber>", "year": "<Tahun>", "corner": "bottom-left"}]
+   - Foto arsip (otomatis dicari Colab): "archiveFrame": [{"t": <t>, "until": <until>, "query": "<kata kunci arsip>", "caption": "<keterangan>"}]
+   - Foto tokoh (otomatis dicari Colab): "image": [{"t": <t>, "until": <until>, "query": "<Nama Lengkap Tokoh>", "style": "archive", "pos": [0.24, 0.52], "width": 0.30}] + "interviewLowerThird"
+5. Masukkan teks .srt ke array "caption" tiap scene dengan menandai kata kunci penting memakai tanda bintang (*kata kunci*).

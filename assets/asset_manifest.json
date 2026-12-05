@@ -1,0 +1,101 @@
+{
+  "vox": {
+    "bgm": "assets/bgm/tech_minimal.wav",
+    "sfx": {
+      "title": "data_pop",
+      "card": "paper_flip",
+      "transition": "whoosh",
+      "highlight": "marker_highlight"
+    },
+    "textures": [
+      "paper_crumpled.png",
+      "halftone_dots.png",
+      "vignette.png"
+    ]
+  },
+  "johnny_harris": {
+    "bgm": "assets/bgm/geopolitics_ambient.wav",
+    "sfx": {
+      "title": "stamp_thud",
+      "card": "paper_flip",
+      "transition": "whoosh",
+      "highlight": "marker_highlight"
+    },
+    "textures": [
+      "paper_crumpled.png",
+      "film_grain.png",
+      "vignette.png"
+    ]
+  },
+  "netflix": {
+    "bgm": "assets/bgm/investigative_tension.wav",
+    "sfx": {
+      "title": "low_boom",
+      "riser": "riser_tension",
+      "card": "camera_shutter",
+      "archive": "radio_static"
+    },
+    "textures": [
+      "film_grain.png",
+      "dust_scratches.png",
+      "vignette.png"
+    ]
+  },
+  "natgeo": {
+    "bgm": "assets/bgm/geopolitics_ambient.wav",
+    "sfx": {
+      "title": "data_pop",
+      "transition": "whoosh",
+      "highlight": "marker_highlight"
+    },
+    "textures": [
+      "paper_crumpled.png",
+      "grid_blueprint.png",
+      "vignette.png"
+    ]
+  },
+  "historical_explorer": {
+    "bgm": "assets/bgm/historical_piano.wav",
+    "sfx": {
+      "title": "stamp_thud",
+      "card": "paper_flip",
+      "transition": "whoosh",
+      "quote": "typewriter"
+    },
+    "textures": [
+      "paper_crumpled.png",
+      "film_grain.png",
+      "dust_scratches.png",
+      "vignette.png"
+    ]
+  },
+  "noir_investigation": {
+    "bgm": "assets/bgm/investigative_tension.wav",
+    "sfx": {
+      "title": "low_boom",
+      "riser": "riser_tension",
+      "card": "camera_shutter",
+      "archive": "radio_static",
+      "stamp": "stamp_thud"
+    },
+    "textures": [
+      "film_grain.png",
+      "dust_scratches.png",
+      "vignette.png"
+    ]
+  },
+  "corkboard_case": {
+    "bgm": "assets/bgm/investigative_tension.wav",
+    "sfx": {
+      "title": "stamp_thud",
+      "pin": "data_pop",
+      "photo": "camera_shutter",
+      "note": "paper_flip"
+    },
+    "textures": [
+      "paper_crumpled.png",
+      "film_grain.png",
+      "vignette.png"
+    ]
+  }
+}

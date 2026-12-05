@@ -1,0 +1,1242 @@
+{
+  "meta": {
+    "title": "Perang Dingin Baterai (contoh)",
+    "fps": 30,
+    "width": 1920,
+    "height": 1080,
+    "audio": "assets/demo/bed_8s.wav",
+    "out": "output_dokumenter.mp4",
+    "locale": "id",
+    "fade_in": 0.8,
+    "fade_out": 1.2,
+    "vignette": 0.78
+  },
+  "scenes": [
+    {
+      "start": 0,
+      "end": 9,
+      "bg": "map",
+      "cam": {
+        "from": [
+          20,
+          25,
+          330
+        ],
+        "to": [
+          105,
+          30,
+          110
+        ]
+      },
+      "region": [
+        {
+          "country": "China",
+          "t": 2.2,
+          "style": "pop",
+          "color": "#e63946",
+          "label": "Tiongkok"
+        }
+      ],
+      "caption": [
+        {
+          "t": 0.4,
+          "until": 4.2,
+          "text": "Perang berikutnya tidak diperebutkan dengan *minyak*..."
+        },
+        {
+          "t": 4.4,
+          "until": 8.8,
+          "text": "...melainkan dengan *baterai*."
+        }
+      ]
+    },
+    {
+      "start": 9,
+      "end": 19,
+      "bg": "map",
+      "cam": {
+        "to": [
+          114,
+          12,
+          80
+        ]
+      },
+      "region": [
+        {
+          "country": "Indonesia",
+          "t": 10,
+          "style": "glow",
+          "color": "#ffd60a",
+          "label": "Indonesia"
+        }
+      ],
+      "markerCircle": [
+        {
+          "lonlat": [
+            121.9,
+            -2.8
+          ],
+          "t": 12,
+          "color": "yellow",
+          "r": 62,
+          "label": "Morowali"
+        }
+      ],
+      "route": [
+        {
+          "from": [
+            121.9,
+            -2.8
+          ],
+          "to": [
+            121.5,
+            31.2
+          ],
+          "t": 13.5,
+          "dur": 2.6,
+          "color": "#ffd60a",
+          "curve": 0.2,
+          "label": "Nikel olahan"
+        }
+      ],
+      "caption": [
+        {
+          "t": 10,
+          "until": 14,
+          "text": "Nikel Indonesia mengalir ke *pabrik-pabrik* Tiongkok"
+        },
+        {
+          "t": 14.2,
+          "until": 18.8,
+          "text": "dan kembali sebagai *baterai* mobil listrik."
+        }
+      ]
+    },
+    {
+      "start": 19,
+      "end": 28,
+      "bg": "map",
+      "cam": {
+        "to": [
+          -85,
+          38,
+          70
+        ]
+      },
+      "region": [
+        {
+          "country": "USA",
+          "t": 20,
+          "style": "tint",
+          "color": "#3b82f6",
+          "label": "Amerika Serikat"
+        }
+      ],
+      "docCard": [
+        {
+          "t": 21,
+          "pos": "right",
+          "w": 600,
+          "tilt": -2.5,
+          "header": "38.90N 77.04W",
+          "year": "2022",
+          "title": "Kebijakan *baterai*",
+          "lines": [
+            "Insentif pajak hanya untuk mobil dengan *mineral dari negara mitra*.",
+            "Rantai pasok harus pindah ke *Amerika Utara*."
+          ],
+          "source": "ARSIP CONTOH",
+          "stamp": "Arsip"
+        }
+      ],
+      "caption": [
+        {
+          "t": 21,
+          "until": 27.5,
+          "text": "Washington menjawab dengan *aturan* baru"
+        }
+      ]
+    },
+    {
+      "start": 28,
+      "end": 38,
+      "bg": "blueprint",
+      "text": [
+        {
+          "t": 28.4,
+          "text": "Rantai *pasok* baterai",
+          "pos": [
+            0.5,
+            0.14
+          ],
+          "size": 66
+        }
+      ],
+      "flow": [
+        {
+          "t": 29,
+          "stagger": 0.6,
+          "nodes": [
+            {
+              "id": "a",
+              "text": "Tambang\nNikel",
+              "pos": [
+                0.12,
+                0.45
+              ]
+            },
+            {
+              "id": "b",
+              "text": "Smelter\nHPAL",
+              "pos": [
+                0.31,
+                0.45
+              ],
+              "hl": true
+            },
+            {
+              "id": "c",
+              "text": "Prekursor\nKatoda",
+              "pos": [
+                0.5,
+                0.45
+              ]
+            },
+            {
+              "id": "d",
+              "text": "Sel\nBaterai",
+              "pos": [
+                0.69,
+                0.45
+              ]
+            },
+            {
+              "id": "e",
+              "text": "Mobil\nListrik",
+              "pos": [
+                0.88,
+                0.45
+              ]
+            }
+          ],
+          "edges": [
+            [
+              "a",
+              "b"
+            ],
+            [
+              "b",
+              "c"
+            ],
+            [
+              "c",
+              "d"
+            ],
+            [
+              "d",
+              "e"
+            ]
+          ]
+        }
+      ],
+      "number": [
+        {
+          "t": 33,
+          "from": 0,
+          "to": 80,
+          "suffix": "%",
+          "label": "kapasitas *sel baterai* (data contoh)",
+          "pos": [
+            0.5,
+            0.74
+          ],
+          "size": 130
+        }
+      ],
+      "caption": [
+        {
+          "t": 29,
+          "until": 37.5,
+          "text": "Setiap mata rantai adalah *titik tekan* geopolitik"
+        }
+      ]
+    },
+    {
+      "start": 38,
+      "end": 48,
+      "bg": "map",
+      "cam": {
+        "from": [
+          -65,
+          -22,
+          40
+        ],
+        "to": [
+          -67,
+          -23,
+          26
+        ]
+      },
+      "zones": [
+        {
+          "countries": [
+            "Chile",
+            "Argentina",
+            "Bolivia"
+          ],
+          "t": 39,
+          "style": "tint",
+          "color": "#2dd4bf",
+          "label": "Segitiga Litium"
+        }
+      ],
+      "barChart": [
+        {
+          "t": 41,
+          "title": "Pangsa pemurnian (data contoh)",
+          "unit": "%",
+          "max": 100,
+          "pos": [
+            0.78,
+            0.46
+          ],
+          "w": 760,
+          "bars": [
+            {
+              "label": "Tiongkok",
+              "value": 68
+            },
+            {
+              "label": "Chili",
+              "value": 14
+            },
+            {
+              "label": "Argentina",
+              "value": 8
+            },
+            {
+              "label": "Lainnya",
+              "value": 10
+            }
+          ]
+        }
+      ],
+      "caption": [
+        {
+          "t": 39,
+          "until": 47.5,
+          "text": "Dan *litium* menentukan siapa yang unggul"
+        }
+      ]
+    },
+    {
+      "start": 48.0,
+      "end": 58.0,
+      "bg": "map",
+      "cam": {
+        "from": [
+          100.0,
+          0.0,
+          60.0
+        ],
+        "to": [
+          106.8,
+          -6.2,
+          18.0
+        ],
+        "easing": "easeOutCubic"
+      },
+      "region": [
+        {
+          "country": "Indonesia",
+          "t": 49.0,
+          "style": "pop",
+          "color": "#e63946",
+          "label": "Indonesia"
+        }
+      ],
+      "zones": [
+        {
+          "bbox": [
+            106.2,
+            -7.8,
+            108.6,
+            -6.6
+          ],
+          "t": 51.0,
+          "style": "tint",
+          "color": "#ffd60a",
+          "blend_mode": "multiply"
+        }
+      ],
+      "text": [
+        {
+          "t": 48.6,
+          "text": "Easing *snap-and-settle*",
+          "pos": [
+            0.5,
+            0.12
+          ],
+          "size": 62,
+          "easing": "snap",
+          "enterDist": 60
+        }
+      ],
+      "docCard": [
+        {
+          "t": 50.0,
+          "pos": [
+            0.24,
+            0.56
+          ],
+          "w": 600,
+          "z_depth": 2.0,
+          "easing": "spring",
+          "portrait": {
+            "pos": [
+              0.5,
+              0.58
+            ],
+            "w": 560
+          },
+          "header": "PARALLAX 2.5D",
+          "year": "z=2.0",
+          "title": "Kartu *depan*",
+          "lines": [
+            "Saat kamera bergeser, kartu ber-*z_depth* tinggi bergerak lebih jauh daripada peta."
+          ],
+          "source": "CONTOH v2",
+          "stamp": "Arsip"
+        }
+      ],
+      "number": [
+        {
+          "t": 52.0,
+          "from": 0,
+          "to": 87,
+          "suffix": "%",
+          "pos": [
+            0.78,
+            0.66
+          ],
+          "size": 120,
+          "z_depth": 1.0,
+          "label": "angka dengan *easeOutExpo*",
+          "portrait": {
+            "pos": [
+              0.5,
+              0.36
+            ],
+            "size": 110
+          }
+        }
+      ],
+      "caption": [
+        {
+          "t": 48.5,
+          "until": 57.7,
+          "text": "Kamera, kartu, dan angka memakai *easing* baru"
+        }
+      ]
+    },
+    {
+      "start": 58.0,
+      "end": 68.0,
+      "bg": "blueprint",
+      "text": [
+        {
+          "t": 58.4,
+          "text": "Spring, bezier & blend *screen*",
+          "pos": [
+            0.5,
+            0.1
+          ],
+          "size": 58,
+          "portrait": {
+            "pos": [
+              0.5,
+              0.12
+            ],
+            "size": 50
+          }
+        },
+        {
+          "t": 59.0,
+          "text": "SCREEN 70%",
+          "pos": [
+            0.5,
+            0.235
+          ],
+          "size": 90,
+          "color": "#ffd60a",
+          "blend_mode": "screen",
+          "opacity": 0.7,
+          "easing": [
+            0.2,
+            0.9,
+            0.2,
+            1.0
+          ],
+          "portrait": {
+            "pos": [
+              0.5,
+              0.2
+            ],
+            "size": 80
+          }
+        }
+      ],
+      "docCard": [
+        {
+          "t": 59.4,
+          "pos": [
+            0.5,
+            0.52
+          ],
+          "w": 700,
+          "easing": "easeOutBack",
+          "portrait": {
+            "pos": [
+              0.5,
+              0.37
+            ],
+            "w": 560
+          },
+          "header": "EASING easeOutBack",
+          "year": "cetak biru",
+          "title": "Meluncur lalu *mengendap*",
+          "lines": [
+            "Kartu masuk cepat, melewati titik akhir sedikit, lalu mengendap halus."
+          ],
+          "source": "CONTOH v2",
+          "stamp": "Cetak"
+        }
+      ],
+      "flow": [
+        {
+          "t": 61.0,
+          "easing": "snap",
+          "stagger": 0.5,
+          "portrait": {
+            "nodes": [
+              {
+                "id": "a",
+                "text": "Easing",
+                "pos": [
+                  0.5,
+                  0.5
+                ],
+                "w": 300,
+                "h": 70
+              },
+              {
+                "id": "b",
+                "text": "Parallax",
+                "pos": [
+                  0.5,
+                  0.57
+                ],
+                "w": 300,
+                "h": 70,
+                "hl": true
+              },
+              {
+                "id": "c",
+                "text": "Blend",
+                "pos": [
+                  0.5,
+                  0.64
+                ],
+                "w": 300,
+                "h": 70
+              },
+              {
+                "id": "d",
+                "text": "Plugin",
+                "pos": [
+                  0.5,
+                  0.71
+                ],
+                "w": 300,
+                "h": 70
+              }
+            ]
+          },
+          "nodes": [
+            {
+              "id": "a",
+              "text": "Easing",
+              "pos": [
+                0.16,
+                0.8
+              ]
+            },
+            {
+              "id": "b",
+              "text": "Parallax",
+              "pos": [
+                0.38,
+                0.8
+              ],
+              "hl": true
+            },
+            {
+              "id": "c",
+              "text": "Blend",
+              "pos": [
+                0.6,
+                0.8
+              ]
+            },
+            {
+              "id": "d",
+              "text": "Plugin",
+              "pos": [
+                0.82,
+                0.8
+              ]
+            }
+          ],
+          "edges": [
+            [
+              "a",
+              "b"
+            ],
+            [
+              "b",
+              "c"
+            ],
+            [
+              "c",
+              "d"
+            ]
+          ]
+        }
+      ],
+      "caption": [
+        {
+          "t": 58.5,
+          "until": 67.7,
+          "text": "Elemen baru bisa datang dari *plugins/* tanpa mengedit inti"
+        }
+      ]
+    },
+    {
+      "start": 68.0,
+      "end": 76.0,
+      "bg": "blueprint",
+      "cinemaLens": [
+        {
+          "t": 68.0,
+          "tiltShift": 0.3,
+          "focusY": 0.5,
+          "grain": 0.0
+        }
+      ],
+      "caption": [
+        {
+          "t": 68.4,
+          "until": 75.6,
+          "text": "Plugin: *cinemaLens*"
+        }
+      ]
+    },
+    {
+      "start": 76.0,
+      "end": 84.0,
+      "bg": "blueprint",
+      "map3d": [
+        {
+          "t": 76.0,
+          "until": 84.0,
+          "theme": "geopolitical_dark",
+          "projection": "equal_earth",
+          "cam_from": {
+            "view": "global",
+            "lon": 95.0,
+            "lat": 5.0,
+            "morph": 0.0
+          },
+          "cam_to": {
+            "view": "regional",
+            "lon": 104.0,
+            "lat": 1.2,
+            "morph": 0.0
+          },
+          "borders": [
+            "indonesia_core",
+            "malacca_corridor"
+          ],
+          "ocean_currents": true,
+          "cities": true,
+          "routes": [
+            {
+              "name": "Jalur Rempah & Kontainer",
+              "waypoints": [
+                [
+                  95.3,
+                  5.8
+                ],
+                [
+                  100.5,
+                  2.6
+                ],
+                [
+                  103.8,
+                  1.3
+                ],
+                [
+                  106.8,
+                  -6.2
+                ]
+              ],
+              "mode": "ship",
+              "t_start": 1.0,
+              "t_end": 6.5
+            }
+          ]
+        }
+      ],
+      "caption": [
+        {
+          "t": 76.4,
+          "until": 83.6,
+          "text": "Plugin: *map3d*"
+        }
+      ]
+    },
+    {
+      "start": 84.0,
+      "end": 92.0,
+      "bg": "blueprint",
+      "cloudLayer": [
+        {
+          "t": 84.0,
+          "opacity": 0.12,
+          "speed": 12.0,
+          "parallax": 1.35
+        }
+      ],
+      "caption": [
+        {
+          "t": 84.4,
+          "until": 91.6,
+          "text": "Plugin: *cloudLayer*"
+        }
+      ]
+    },
+    {
+      "start": 92.0,
+      "end": 100.0,
+      "bg": "blueprint",
+      "shipRoute": [
+        {
+          "t": 92.3,
+          "waypoints": [
+            [
+              106.88,
+              -6.1
+            ],
+            [
+              105.6,
+              -5.8
+            ],
+            [
+              104.2,
+              0.85
+            ],
+            [
+              103.85,
+              1.25
+            ]
+          ],
+          "dur": 6.0,
+          "vessel": "cargo",
+          "accent": "#55D6C2",
+          "sonar": true,
+          "hudPos": "below",
+          "label": "MV NUSANTARA · SELAT MALAKA"
+        }
+      ],
+      "caption": [
+        {
+          "t": 92.4,
+          "until": 99.6,
+          "text": "Plugin: *shipRoute*"
+        }
+      ]
+    },
+    {
+      "start": 100.0,
+      "end": 108.0,
+      "bg": "blueprint",
+      "cityPin": [
+        {
+          "t": 100.4,
+          "pos": [
+            103.85,
+            1.28
+          ],
+          "name": "SINGAPURA",
+          "sub": "SELAT MALAKA",
+          "accent": "#55D6C2"
+        }
+      ],
+      "caption": [
+        {
+          "t": 100.4,
+          "until": 107.6,
+          "text": "Plugin: *cityPin*"
+        }
+      ]
+    },
+    {
+      "start": 108.0,
+      "end": 116.0,
+      "bg": "blueprint",
+      "flightRoute": [
+        {
+          "t": 108.4,
+          "from": [
+            106.845,
+            -6.208
+          ],
+          "to": [
+            151.209,
+            -33.868
+          ],
+          "dur": 5.5,
+          "aircraft": "airliner",
+          "accent": "#F4B942",
+          "hudPos": "above",
+          "label": "GA-712 · JKT → SYD"
+        }
+      ],
+      "caption": [
+        {
+          "t": 108.4,
+          "until": 115.6,
+          "text": "Plugin: *flightRoute*"
+        }
+      ]
+    },
+    {
+      "start": 116.0,
+      "end": 124.0,
+      "bg": "blueprint",
+      "video": [
+        {
+          "src": "assets/demo/broll_demo.mp4",
+          "t": 117.0,
+          "until": 122.0,
+          "pos": [
+            0.7,
+            0.5
+          ],
+          "w": 640,
+          "h": 360,
+          "filter": "sepia"
+        }
+      ],
+      "caption": [
+        {
+          "t": 116.4,
+          "until": 123.6,
+          "text": "Plugin: *video*"
+        }
+      ]
+    },
+    {
+      "start": 124.0,
+      "end": 132.0,
+      "bg": "blueprint",
+      "image": [
+        {
+          "src": "assets/demo/saksi_1985.jpg",
+          "t": 125.0,
+          "until": 131.0,
+          "pos": [
+            0.72,
+            0.46
+          ],
+          "w": 600,
+          "frame": "archive",
+          "tilt": 2.0,
+          "effects": [
+            "halftone"
+          ],
+          "kenBurns": {
+            "scale": [
+              1.0,
+              1.07
+            ],
+            "pan": [
+              0,
+              -10
+            ],
+            "easing": "linear"
+          },
+          "source": "ARSIP DOKUMENTASI"
+        }
+      ],
+      "caption": [
+        {
+          "t": 124.4,
+          "until": 131.6,
+          "text": "Plugin: *image*"
+        }
+      ]
+    },
+    {
+      "start": 132.0,
+      "end": 140.0,
+      "bg": "blueprint",
+      "versus": [
+        {
+          "t": 132.5,
+          "until": 137.0,
+          "left": {
+            "title": "Baterai LFP",
+            "value": "Rp 95 jt",
+            "subtitle": "Tahan lama",
+            "color": "#2dd4bf"
+          },
+          "right": {
+            "title": "Baterai NMC",
+            "value": "Rp 140 jt",
+            "subtitle": "Kepadatan tinggi",
+            "color": "#e63946"
+          }
+        }
+      ],
+      "caption": [
+        {
+          "t": 132.4,
+          "until": 139.6,
+          "text": "Plugin: *versus*"
+        }
+      ]
+    },
+    {
+      "start": 140.0,
+      "end": 148.0,
+      "bg": "blueprint",
+      "quoteCard": [
+        {
+          "t": 141.0,
+          "quote": "Energi adalah geopolitik abad ke-21.",
+          "author": "Dr. A. Pratama",
+          "role": "Analis Energi"
+        }
+      ],
+      "caption": [
+        {
+          "t": 140.4,
+          "until": 147.6,
+          "text": "Plugin: *quoteCard*"
+        }
+      ]
+    },
+    {
+      "start": 148.0,
+      "end": 156.0,
+      "bg": "blueprint",
+      "timeline": [
+        {
+          "t": 148.5,
+          "orient": "horizontal",
+          "pos": [
+            0.5,
+            0.3
+          ],
+          "events": [
+            {
+              "year": "1990",
+              "label": "Awal"
+            },
+            {
+              "year": "2008",
+              "label": "Titik Balik",
+              "active": true
+            }
+          ]
+        }
+      ],
+      "caption": [
+        {
+          "t": 148.4,
+          "until": 155.6,
+          "text": "Plugin: *timeline*"
+        }
+      ]
+    },
+    {
+      "start": 156.0,
+      "end": 164.0,
+      "bg": "blueprint",
+      "stickyNote": [
+        {
+          "t": 156.8,
+          "text": "Ingat: *cek sumbernya* dulu!",
+          "pos": [
+            0.5,
+            0.5
+          ],
+          "tilt": -5,
+          "easing": "snap"
+        }
+      ],
+      "caption": [
+        {
+          "t": 156.4,
+          "until": 163.6,
+          "text": "Plugin: *stickyNote*"
+        }
+      ]
+    },
+    {
+      "start": 164.0,
+      "end": 172.0,
+      "bg": "blueprint",
+      "waffleGrid": [
+        {
+          "t": 165.0,
+          "value": 68,
+          "label": "68% pasokan global",
+          "pos": [
+            0.5,
+            0.5
+          ],
+          "color": "#ffd60a"
+        }
+      ],
+      "caption": [
+        {
+          "t": 164.4,
+          "until": 171.6,
+          "text": "Plugin: *waffleGrid*"
+        }
+      ]
+    },
+    {
+      "start": 172.0,
+      "end": 180.0,
+      "bg": "blueprint",
+      "newsClip": [
+        {
+          "t": 172.5,
+          "source": "THE MARITIME DISPATCH",
+          "date": "19 OKT 2025",
+          "headline": "Jalur Dagang Baru Mengubah Peta Kekuatan",
+          "body": "Lebih dari *60 persen pasokan energi global* melewati tiga selat sempit ini.",
+          "pos": [
+            0.32,
+            0.54
+          ],
+          "w": 620,
+          "tilt": -2.2
+        }
+      ],
+      "caption": [
+        {
+          "t": 172.4,
+          "until": 179.6,
+          "text": "Plugin: *newsClip*"
+        }
+      ]
+    },
+    {
+      "start": 180.0,
+      "end": 188.0,
+      "bg": "blueprint",
+      "lineChart": [
+        {
+          "t": 181.0,
+          "title": "Pertumbuhan",
+          "pos": [
+            0.5,
+            0.65
+          ],
+          "w": 1000,
+          "h": 340,
+          "unit": "%",
+          "series": [
+            {
+              "label": "Tren",
+              "color": "#ffd60a",
+              "points": [
+                [
+                  1990,
+                  12
+                ],
+                [
+                  2008,
+                  64
+                ],
+                [
+                  2026,
+                  91
+                ]
+              ],
+              "pins": [
+                {
+                  "x": 2008,
+                  "text": "Lonjakan"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "caption": [
+        {
+          "t": 180.4,
+          "until": 187.6,
+          "text": "Plugin: *lineChart*"
+        }
+      ]
+    },
+    {
+      "start": 188.0,
+      "end": 196.0,
+      "bg": "blueprint",
+      "leaderCallout": [
+        {
+          "t": 188.4,
+          "target": [
+            0.52,
+            0.56
+          ],
+          "box": [
+            0.74,
+            0.34
+          ],
+          "label": "ZONA ARID",
+          "value": "70% Wilayah",
+          "note": "Curah hujan < 500 mm/tahun",
+          "accent": "#F4B942"
+        }
+      ],
+      "caption": [
+        {
+          "t": 188.4,
+          "until": 195.6,
+          "text": "Plugin: *leaderCallout*"
+        }
+      ]
+    },
+    {
+      "start": 196.0,
+      "end": 204.0,
+      "bg": "blueprint",
+      "statCounter": [
+        {
+          "t": 196.5,
+          "from": 0,
+          "to": 85.4,
+          "decimals": 1,
+          "suffix": "%",
+          "label": "PENDUDUK DI PESISIR",
+          "pos": [
+            0.8,
+            0.78
+          ],
+          "accent": "#55D6C2"
+        }
+      ],
+      "caption": [
+        {
+          "t": 196.4,
+          "until": 203.6,
+          "text": "Plugin: *statCounter*"
+        }
+      ]
+    },
+    {
+      "start": 204.0,
+      "end": 212.0,
+      "bg": "blueprint",
+      "maskedTitle": [
+        {
+          "t": 204.2,
+          "eyebrow": "BAGIAN 01 // AUSTRALIA",
+          "title": "Benua yang Kosong di Tengah",
+          "subtitle": "Mengapa 85% penduduk tinggal di pesisir.",
+          "pos": [
+            0.07,
+            0.12
+          ],
+          "accent": "#F4B942"
+        }
+      ],
+      "caption": [
+        {
+          "t": 204.4,
+          "until": 211.6,
+          "text": "Plugin: *maskedTitle*"
+        }
+      ]
+    },
+    {
+      "start": 212.0,
+      "end": 220.0,
+      "bg": "blueprint",
+      "mapHud": [
+        {
+          "scaleBar": true,
+          "coords": true,
+          "unit": "km"
+        }
+      ],
+      "caption": [
+        {
+          "t": 212.4,
+          "until": 219.6,
+          "text": "Plugin: *mapHud*"
+        }
+      ]
+    },
+    {
+      "start": 220.0,
+      "end": 228.0,
+      "bg": "blueprint",
+      "lowerThird": [
+        {
+          "t": 221.0,
+          "until": 225.0,
+          "name": "Budi Santoso",
+          "role": "Kepala Riset Geologi",
+          "side": "left"
+        }
+      ],
+      "caption": [
+        {
+          "t": 220.4,
+          "until": 227.6,
+          "text": "Plugin: *lowerThird*"
+        }
+      ]
+    },
+    {
+      "start": 228.0,
+      "end": 236.0,
+      "bg": "blueprint",
+      "chapterCard": [
+        {
+          "t": 228.0,
+          "until": 231.0,
+          "number": "BAB 01",
+          "title": "Peta Baru Energi",
+          "subtitle": "1990 - 2026"
+        }
+      ],
+      "caption": [
+        {
+          "t": 228.4,
+          "until": 235.6,
+          "text": "Plugin: *chapterCard*"
+        }
+      ]
+    }
+  ]
+}

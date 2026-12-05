@@ -1,0 +1,79 @@
+{
+  "fps": 24,
+  "width": 1280,
+  "height": 720,
+  "elements": [
+    {
+      "type": "cinemaMap",
+      "t": 0.0,
+      "until": 7.0,
+      "cam_from": [
+        30.0,
+        26.0,
+        28.0,
+        0.0
+      ],
+      "cam_to": [
+        32.5,
+        28.5,
+        10.0,
+        42.0
+      ],
+      "easing": "easeOutCubic",
+      "style": "johnny_harris_cinema",
+      "sun_az": 315,
+      "clouds": true,
+      "cloud_count": 8,
+      "cloud_scale": 0.36,
+      "cloud_opacity": 0.9
+    },
+    {
+      "type": "cinemaMap",
+      "t": 8.0,
+      "until": 15.0,
+      "cam_from": [
+        85.0,
+        28.5,
+        24.0,
+        0.0
+      ],
+      "cam_to": [
+        87.0,
+        28.0,
+        8.0,
+        46.0
+      ],
+      "easing": "easeOutCubic",
+      "style": "johnny_harris_cinema",
+      "sun_az": 320,
+      "clouds": true,
+      "cloud_count": 6,
+      "cloud_scale": 0.34,
+      "cloud_opacity": 0.88
+    },
+    {
+      "type": "cinemaMap",
+      "t": 16.0,
+      "until": 23.0,
+      "cam_from": [
+        115.0,
+        -2.5,
+        30.0,
+        0.0
+      ],
+      "cam_to": [
+        118.0,
+        -5.0,
+        14.0,
+        36.0
+      ],
+      "easing": "easeOutCubic",
+      "style": "satellite_golden",
+      "sun_az": 310,
+      "clouds": true,
+      "cloud_count": 9,
+      "cloud_scale": 0.4,
+      "cloud_opacity": 0.92
+    }
+  ]
+}

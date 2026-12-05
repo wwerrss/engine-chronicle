@@ -1,0 +1,76 @@
+{
+ "type": "FeatureCollection",
+ "features": [
+  {
+   "type": "Feature",
+   "properties": {
+    "name": "Zona Contoh A",
+    "kind": "contoh"
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       106.2,
+       -6.9
+      ],
+      [
+       107.9,
+       -6.6
+      ],
+      [
+       108.6,
+       -7.3
+      ],
+      [
+       107.4,
+       -7.8
+      ],
+      [
+       106.3,
+       -7.5
+      ],
+      [
+       106.2,
+       -6.9
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "NAME_1": "Zona Contoh B"
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       109.5,
+       -7.0
+      ],
+      [
+       111.0,
+       -6.8
+      ],
+      [
+       111.2,
+       -7.9
+      ],
+      [
+       109.7,
+       -8.0
+      ],
+      [
+       109.5,
+       -7.0
+      ]
+     ]
+    ]
+   }
+  }
+ ]
+}
