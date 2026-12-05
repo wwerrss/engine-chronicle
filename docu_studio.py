@@ -4,6 +4,7 @@ docu_studio.py - Studio Produksi Dokumenter Panjang Chronicle V4
 Menyusun daftar babak cerita menjadi scene.json + master_audio.wav siap render.
 """
 from __future__ import annotations
+import logging
 
 import json
 import os
@@ -15,12 +16,14 @@ from v4_sound_designer import build_master_audio
 
 try:
     from maps.geo_resolver import resolve as _geo_resolve
-except Exception:
+except Exception as _exc:
+    logging.warning("[docu_studio.py:18] Exception tertangkap: %s", _exc)
     _geo_resolve = None
 
 try:
     from core.project_manager import create_project, get_paths, get_project_meta, save_project
-except Exception:
+except Exception as _exc:
+    logging.warning("[docu_studio.py:23] Exception tertangkap: %s", _exc)
     create_project = get_paths = get_project_meta = save_project = None
 
 

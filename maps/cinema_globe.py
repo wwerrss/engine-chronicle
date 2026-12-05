@@ -1,4 +1,5 @@
 from __future__ import annotations
+import logging
 
 import math
 from typing import Any, Dict, List, Optional, Sequence, Tuple
@@ -304,7 +305,8 @@ def _probe_cam_project(cam: Any, lon_deg: float, lat_deg: float, w: int, h: int)
                         vis = bool(res[2]) if len(res) >= 3 else True
                         if math.isfinite(x) and math.isfinite(y):
                             return x, y, vis
-                except Exception:
+                except Exception as _exc:
+                    logging.warning("[maps/cinema_globe.py:307] Exception tertangkap: %s", _exc)
                     continue
     return None
 

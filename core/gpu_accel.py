@@ -7,6 +7,7 @@ serta primitif tensor GPU (bilinear sampling, gaussian blur, tilt-shift, bloom)
 dengan fallback CPU yang identik dan aman.
 """
 from __future__ import annotations
+import logging
 
 import shutil
 import subprocess
@@ -20,7 +21,8 @@ try:
     import torch
     import torch.nn.functional as F
     _TORCH_OK = True
-except Exception:
+except Exception as _exc:
+    logging.warning("[core/gpu_accel.py:23] Exception tertangkap: %s", _exc)
     torch = None  # type: ignore
     F = None      # type: ignore
     _TORCH_OK = False
@@ -54,7 +56,8 @@ def _ffmpeg_has_encoder(ffmpeg_bin: str, encoder: str) -> bool:
             timeout=5,
         )
         return encoder in out
-    except Exception:
+    except Exception as _exc:
+        logging.warning("[core/gpu_accel.py:57] Exception tertangkap: %s", _exc)
         return False
 
 
@@ -68,7 +71,8 @@ def resolve_ffmpeg_and_encoder(requested: str = "auto") -> Tuple[str, str]:
     try:
         import imageio_ffmpeg
         img_ffmpeg = imageio_ffmpeg.get_ffmpeg_exe()
-    except Exception:
+    except Exception as _exc:
+        logging.warning("[core/gpu_accel.py:71] Exception tertangkap: %s", _exc)
         pass
 
     candidates = [c for c in (sys_ffmpeg, img_ffmpeg) if c]

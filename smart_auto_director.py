@@ -16,6 +16,7 @@ elemen visual berdasarkan konten kalimat:
 """
 
 from __future__ import annotations
+import logging
 
 import json
 import math
@@ -166,7 +167,8 @@ def _build_stat_elements(
         try:
             val = float(n.replace(",", "."))
             break
-        except ValueError:
+        except ValueError as _exc:
+            logging.warning("[smart_auto_director.py:169] Exception tertangkap: %s", _exc)
             continue
 
     # Pilih elemen berdasarkan ada/tidaknya "%" atau perbandingan
@@ -465,7 +467,8 @@ def build_smart_scene(
         preset = STYLE_PRESETS.get(style, STYLE_PRESETS.get("johnny_harris", {}))
         accent = preset.get("accent", "#FFD600")
         accent_alt = preset.get("accent_alt", "#EF4444")
-    except Exception:
+    except Exception as _exc:
+        logging.warning("[smart_auto_director.py:468] Exception tertangkap: %s", _exc)
         accent = "#FFD600"
         accent_alt = "#EF4444"
         preset = {}
@@ -586,7 +589,8 @@ def build_smart_scene(
     try:
         from v4_presets import apply_style_preset
         doc = apply_style_preset(doc, style=style)
-    except Exception:
+    except Exception as _exc:
+        logging.warning("[smart_auto_director.py:589] Exception tertangkap: %s", _exc)
         pass
 
     if save_to_project or project_id:
@@ -599,7 +603,8 @@ def build_smart_scene(
             else:
                 save_project(pid, doc)
             doc.setdefault("meta", {})["project_id"] = pid
-        except Exception:
+        except Exception as _exc:
+            logging.warning("[smart_auto_director.py:602] Exception tertangkap: %s", _exc)
             pass
 
     return doc

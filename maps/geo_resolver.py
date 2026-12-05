@@ -13,6 +13,7 @@ Fitur utama:
 """
 
 from __future__ import annotations
+import logging
 
 import json
 import math
@@ -272,7 +273,8 @@ def _find_geojson_path() -> Optional[str]:
         p = resolve_geojson_path()
         if os.path.isfile(p):
             return p
-    except Exception:
+    except Exception as _exc:
+        logging.warning("[maps/geo_resolver.py:275] Exception tertangkap: %s", _exc)
         pass
     return None
 
@@ -335,7 +337,8 @@ def _load_geojson_index() -> List[Dict[str, Any]]:
                 "keywords": kws,
                 "label": f"{name.upper()} // {iso}",
             })
-    except Exception:
+    except Exception as _exc:
+        logging.warning("[maps/geo_resolver.py:338] Exception tertangkap: %s", _exc)
         pass
     return index
 
@@ -644,7 +647,8 @@ def _load_persistent_geo_cache() -> Dict[str, Dict[str, Any]]:
         with open(_GEO_CACHE_FILE, "r", encoding="utf-8") as f:
             data = json.load(f)
         return data if isinstance(data, dict) else {}
-    except Exception:
+    except Exception as _exc:
+        logging.warning("[maps/geo_resolver.py:647] Exception tertangkap: %s", _exc)
         return {}
 
 
@@ -653,7 +657,8 @@ def _save_persistent_geo_cache(cache_data: Dict[str, Dict[str, Any]]) -> None:
         os.makedirs(os.path.dirname(_GEO_CACHE_FILE), exist_ok=True)
         with open(_GEO_CACHE_FILE, "w", encoding="utf-8") as f:
             json.dump(cache_data, f, indent=2, ensure_ascii=False)
-    except Exception:
+    except Exception as _exc:
+        logging.warning("[maps/geo_resolver.py:656] Exception tertangkap: %s", _exc)
         pass
 
 
@@ -707,7 +712,8 @@ def geocode_with_cache(query: str, allow_network: bool = True, timeout: float = 
         disk_cache[qn] = entry
         _save_persistent_geo_cache(disk_cache)
         return GeoResult(lon=lon, lat=lat, span_deg=span, iso_a3="", label=label, kind="landmark", source="nominatim", confidence=0.85)
-    except Exception:
+    except Exception as _exc:
+        logging.warning("[maps/geo_resolver.py:710] Exception tertangkap: %s", _exc)
         return None
 
 

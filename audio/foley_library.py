@@ -1,4 +1,5 @@
 from __future__ import annotations
+import logging
 
 import hashlib
 import math
@@ -85,7 +86,8 @@ def load_sfx_asset(preset: str, sample_rate: int = SAMPLE_RATE) -> Optional[np.n
         if len(_SFX_CACHE) < 32:
             _SFX_CACHE[cache_key] = stereo
         return stereo
-    except Exception:
+    except Exception as _exc:
+        logging.warning("[audio/foley_library.py:88] Exception tertangkap: %s", _exc)
         return None
 
 

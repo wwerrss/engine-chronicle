@@ -1,4 +1,5 @@
 from __future__ import annotations
+import logging
 # -*- coding: utf-8 -*-
 """
 audio/voice_mastering.py — Broadcast Voice Mastering Chain
@@ -40,7 +41,8 @@ def _biquad(x: np.ndarray, b_coef: tuple, a_coef: tuple) -> np.ndarray:
         b_arr = np.array([b0, b1, b2], dtype=np.float64)
         a_arr = np.array([1.0, a1, a2], dtype=np.float64)
         return lfilter(b_arr, a_arr, x, axis=0).astype(np.float32)
-    except Exception:
+    except Exception as _exc:
+        logging.warning("[audio/voice_mastering.py:43] Exception tertangkap: %s", _exc)
         pass
 
     arr = np.asarray(x, dtype=np.float64)

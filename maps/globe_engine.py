@@ -1,4 +1,5 @@
 from __future__ import annotations
+import logging
 
 import math
 import os
@@ -393,7 +394,8 @@ def _cinema_globe_init(self, *args, **kwargs):
     default_tilt_deg = kwargs.pop("default_tilt_deg", 0.0)
     try:
         _orig_globe_init(self, *args, **kwargs)
-    except Exception:
+    except Exception as _exc:
+        logging.warning("[maps/globe_engine.py:396] Exception tertangkap: %s", _exc)
         self.theme = theme
     self._cinema = _CinemaGlobeRenderer(
         theme=str(theme or _DEFAULT_DOC_THEME),

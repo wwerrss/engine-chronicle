@@ -1,4 +1,5 @@
 from __future__ import annotations
+import logging
 
 import hashlib
 import os
@@ -30,7 +31,8 @@ def _load_texture_overlay(name: str, w: int, h: int) -> Optional[np.ndarray]:
             _TEXTURE_CACHE.pop(next(iter(_TEXTURE_CACHE)))
         _TEXTURE_CACHE[key] = arr
         return arr
-    except Exception:
+    except Exception as _exc:
+        logging.warning("[compositing/postfx_engine.py:33] Exception tertangkap: %s", _exc)
         return None
 
 

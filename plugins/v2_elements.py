@@ -17,6 +17,7 @@ Mencakup:
   - route hidup  (marching ants dash + neon/LED outer glow)
 """
 from __future__ import annotations
+import logging
 
 import hashlib
 import math
@@ -26,7 +27,8 @@ import subprocess
 
 try:
     from video.video_decoder import get_video_frame as _vd_get_frame, preload_video as _vd_preload
-except Exception:
+except Exception as _exc:
+    logging.warning("[plugins/v2_elements.py:29] Exception tertangkap: %s", _exc)
     _vd_get_frame = None
     _vd_preload = None
 
@@ -214,8 +216,9 @@ def draw_image(R, ctx, it):
     path = _resolve(R, it["src"])
     try:
         src_img = R.assets.image(path, mode="RGBA")
-    except Exception:
+    except Exception as _exc:
         # Placeholder arsip jika file belum ada saat preview cepat
+        logging.warning("[plugins/v2_elements.py:217] Exception tertangkap: %s", _exc)
         src_img = R.assets.paper(640, 420, edge=18, seed=11).convert("RGBA")
         d = ImageDraw.Draw(src_img)
         d.text((32, 180), f"[IMG: {os.path.basename(str(it['src']))}]", fill=INK + (255,), font=get_font("mono_bold", 24))

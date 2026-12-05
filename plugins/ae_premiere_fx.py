@@ -10,6 +10,7 @@ Elemen terdaftar:
   - archiveGlitch  : AE VHS / Broadcast Intercept Glitch + SMPTE Timecode HUD.
 """
 from __future__ import annotations
+import logging
 
 import math
 from typing import Any, Dict
@@ -170,7 +171,8 @@ def draw_lumetri_grade(R, ctx, it):
                 kodak_2383=kodak_str,
             )
             ctx.canvas.paste(graded_img, (0, 0))
-        except Exception:
+        except Exception as _exc:
+            logging.warning("[plugins/ae_premiere_fx.py:173] Exception tertangkap: %s", _exc)
             pass
 
 

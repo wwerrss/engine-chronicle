@@ -4,6 +4,7 @@ plugins/geopolitics_v4.py - Pilar #6: Sensitivitas Batas Sengketa Geopolitik
 Mendukung perspektif: indonesia | neutral | international | china | india | pakistan
 """
 from __future__ import annotations
+import logging
 import re
 
 import math
@@ -28,18 +29,21 @@ def _safe_font(R, style: str, size: int):
     try:
         from render import get_font
         return get_font(style, max(8, int(size)))
-    except Exception:
+    except Exception as _exc:
+        logging.warning("[plugins/geopolitics_v4.py:31] Exception tertangkap: %s", _exc)
         try:
             from render import get_font
             return get_font("sans", max(8, int(size)))
-        except Exception:
+        except Exception as _exc:
+            logging.warning("[plugins/geopolitics_v4.py:35] Exception tertangkap: %s", _exc)
             return ImageFont.load_default()
 
 from PIL import Image, ImageDraw
 
 try:
     from render import register_element
-except ImportError:
+except ImportError as _exc:
+    logging.warning("[plugins/geopolitics_v4.py:42] Exception tertangkap: %s", _exc)
     import __main__
     register_element = getattr(__main__, "register_element")
 

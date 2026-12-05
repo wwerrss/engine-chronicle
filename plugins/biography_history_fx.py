@@ -8,6 +8,7 @@ Elemen:
   - archivalHeadline : Kliping koran/jurnal sejarah dengan masthead & kolom editorial
 """
 from __future__ import annotations
+import logging
 
 import os
 from functools import lru_cache
@@ -30,7 +31,8 @@ def _font(size: int, bold: bool = False, serif: bool = False, mono: bool = False
     try:
         if os.path.isfile(fpath):
             return ImageFont.truetype(fpath, max(10, int(size)))
-    except Exception:
+    except Exception as _exc:
+        logging.warning("[plugins/biography_history_fx.py:33] Exception tertangkap: %s", _exc)
         pass
     return ImageFont.load_default()
 
@@ -103,7 +105,8 @@ def _handle_profile_dossier(R, ctx, it):
     if resolved and os.path.isfile(str(resolved)):
         try:
             loaded_photo = Image.open(resolved).convert("RGB").resize((av_size, av_size), Image.LANCZOS)
-        except Exception:
+        except Exception as _exc:
+            logging.warning("[plugins/biography_history_fx.py:106] Exception tertangkap: %s", _exc)
             loaded_photo = None
 
     if loaded_photo is not None:

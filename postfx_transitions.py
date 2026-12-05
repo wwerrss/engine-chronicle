@@ -16,6 +16,7 @@ Fitur:
        - Panduan area aman UI YouTube Shorts / Reels / TikTok (9:16) maupun Broadcast/Title-Safe (16:9).
 """
 from __future__ import annotations
+import logging
 
 import math
 from functools import lru_cache
@@ -229,7 +230,8 @@ def apply_postfx(frame: Image.Image, postfx_cfg: dict | None, t: float, frame_id
                 )
             else:
                 out_img = apply_film_halation(out_img, intensity=float(hal_cfg))
-        except Exception:
+        except Exception as _exc:
+            logging.warning("[postfx_transitions.py:232] Exception tertangkap: %s", _exc)
             pass
     return out_img
 

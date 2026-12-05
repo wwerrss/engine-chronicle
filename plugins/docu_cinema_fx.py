@@ -7,6 +7,7 @@ Perbaikan v2:
   - cityPin otomatis fade-out mulus saat mendekati tepi layar (tidak pernah menumpuk di atas judul)
 """
 from __future__ import annotations
+import logging
 
 import os
 from functools import lru_cache
@@ -38,7 +39,8 @@ def _cin_font(kind: str, size: int):
     if os.path.isfile(fpath):
         try:
             return ImageFont.truetype(fpath, size)
-        except Exception:
+        except Exception as _exc:
+            logging.warning("[plugins/docu_cinema_fx.py:41] Exception tertangkap: %s", _exc)
             pass
     return get_font("mono" if kind == "mono" else "sans_bold", size)
 

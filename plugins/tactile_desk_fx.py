@@ -15,6 +15,7 @@ Elemen baru yang terdaftar (tidak menduplikasi evidence_board_v6.py):
   - deskLighting       : DeskLightingRig (warm tungsten spotlight 2800-3200K + chiaroscuro + dust motes)
 """
 from __future__ import annotations
+import logging
 
 import math
 import os
@@ -47,7 +48,8 @@ def _load_prop(name: str) -> Optional[Image.Image]:
     if os.path.isfile(p):
         try:
             return Image.open(p).convert("RGBA")
-        except Exception:
+        except Exception as _exc:
+            logging.warning("[plugins/tactile_desk_fx.py:50] Exception tertangkap: %s", _exc)
             return None
     return None
 
@@ -58,7 +60,8 @@ def _load_tex(name: str) -> Optional[Image.Image]:
     if os.path.isfile(p):
         try:
             return Image.open(p).convert("RGBA")
-        except Exception:
+        except Exception as _exc:
+            logging.warning("[plugins/tactile_desk_fx.py:61] Exception tertangkap: %s", _exc)
             return None
     return None
 
@@ -69,7 +72,8 @@ def _load_serif_font(size: int, italic: bool = False):
     if os.path.isfile(fpath):
         try:
             return ImageFont.truetype(fpath, max(10, int(size)))
-        except Exception:
+        except Exception as _exc:
+            logging.warning("[plugins/tactile_desk_fx.py:72] Exception tertangkap: %s", _exc)
             pass
     return get_font("serif_italic" if italic else "serif_bold", max(10, int(size)))
 

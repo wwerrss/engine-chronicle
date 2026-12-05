@@ -1,4 +1,5 @@
 from __future__ import annotations
+import logging
 
 import os
 import re
@@ -97,7 +98,8 @@ def load_paired_font(role: str = "heading", size: int = 36, pairing_name: str = 
         if os.path.exists(path):
             try:
                 return ImageFont.truetype(path, max(10, int(size)))
-            except Exception:
+            except Exception as _exc:
+                logging.warning("[graphics/typography_engine.py:100] Exception tertangkap: %s", _exc)
                 pass
     return ImageFont.load_default()
 

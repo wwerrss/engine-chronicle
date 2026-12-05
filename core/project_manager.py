@@ -27,6 +27,7 @@ Fitur utama:
 """
 
 from __future__ import annotations
+import logging
 
 import hashlib
 import json
@@ -287,7 +288,8 @@ def save_project(
             meta_dict["updated_at"] = time.time()
             with open(paths.meta_json, "w", encoding="utf-8") as f:
                 json.dump(meta_dict, f, indent=2, ensure_ascii=False)
-        except Exception:
+        except Exception as _exc:
+            logging.warning("[core/project_manager.py:290] Exception tertangkap: %s", _exc)
             pass
 
     return paths.scene_json
@@ -301,7 +303,8 @@ def get_project_meta(project_id: str) -> Optional[ProjectMeta]:
     try:
         with open(paths.meta_json, "r", encoding="utf-8") as f:
             return ProjectMeta.from_dict(json.load(f))
-    except Exception:
+    except Exception as _exc:
+        logging.warning("[core/project_manager.py:304] Exception tertangkap: %s", _exc)
         return None
 
 
@@ -415,7 +418,8 @@ def prune_cache(
                     os.remove(e["path"])
                     removed += 1
                     entries.remove(e)
-                except OSError:
+                except OSError as _exc:
+                    logging.warning("[core/project_manager.py:418] Exception tertangkap: %s", _exc)
                     pass
 
     # Hapus LRU jika total ukuran melebihi batas
@@ -432,7 +436,8 @@ def prune_cache(
                 os.remove(e["path"])
                 total_bytes -= e["size"]
                 removed += 1
-            except OSError:
+            except OSError as _exc:
+                logging.warning("[core/project_manager.py:435] Exception tertangkap: %s", _exc)
                 pass
 
     return removed

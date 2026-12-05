@@ -86,6 +86,7 @@ Kamera:  "cam": {"easing": "easeOutCubic", ...}   (kunci lama "ease": "cubic|lin
 Plugin:  taruh file .py di folder plugins/ -> dimuat otomatis; contoh: plugins/example_stickynote.py
 """
 from __future__ import annotations
+import logging
 import os as _os
 import sys as _sys
 
@@ -128,15 +129,18 @@ def _bootstrap():
     need = []
     try:
         import numpy  # noqa: F401
-    except ImportError:
+    except ImportError as _exc:
+        logging.warning("[render.py:131] Exception tertangkap: %s", _exc)
         need.append("numpy")
     try:
         import PIL  # noqa: F401
-    except ImportError:
+    except ImportError as _exc:
+        logging.warning("[render.py:135] Exception tertangkap: %s", _exc)
         need.append("pillow")
     try:
         import imageio_ffmpeg  # noqa: F401
-    except ImportError:
+    except ImportError as _exc:
+        logging.warning("[render.py:139] Exception tertangkap: %s", _exc)
         need.append("imageio-ffmpeg")
     if need:
         print("[setup] memasang:", ", ".join(need), flush=True)
@@ -195,7 +199,8 @@ def col(c, default=WHITE):
         if len(s) == 6:
             try:
                 return tuple(int(s[i:i + 2], 16) for i in (0, 2, 4))
-            except ValueError:
+            except ValueError as _exc:
+                logging.warning("[render.py:198] Exception tertangkap: %s", _exc)
                 pass
     return default
 
@@ -480,7 +485,8 @@ def make_easing(spec):
                 nums = [float(v) for v in re.findall(r"-?\d*\.?\d+", spec)]
                 return make_bezier(*nums[:4]) if len(nums) >= 4 else None
             return EASINGS.get(_ease_key(spec))
-    except (TypeError, ValueError):
+    except (TypeError, ValueError) as _exc:
+        logging.warning("[render.py:483] Exception tertangkap: %s", _exc)
         return None
     return None
 
@@ -587,7 +593,8 @@ def font_path(kind):
         try:
             ImageFont.truetype(p, 12)
             return p
-        except Exception:
+        except Exception as _exc:
+            logging.warning("[render.py:590] Exception tertangkap: %s", _exc)
             continue
     return None
 
@@ -693,7 +700,8 @@ class AssetManager:
         else:
             try:
                 f = ImageFont.load_default(size)
-            except TypeError:
+            except TypeError as _exc:
+                logging.warning("[render.py:696] Exception tertangkap: %s", _exc)
                 f = ImageFont.load_default()
         self._fonts[key] = f
         while len(self._fonts) > self.max_fonts:
@@ -708,7 +716,8 @@ class AssetManager:
         ap = os.path.abspath(str(path))
         try:
             mt = os.path.getmtime(ap)
-        except OSError:
+        except OSError as _exc:
+            logging.warning("[render.py:711] Exception tertangkap: %s", _exc)
             raise FileNotFoundError(f"gambar tidak ditemukan: {path}")
 
         def build():
@@ -727,6 +736,7 @@ class AssetManager:
                 self.image(p, mode)
                 n += 1
             except Exception as ex:  # noqa: BLE001
+                logging.warning("[render.py:729] Exception tertangkap: %s", ex)
                 print(f"[peringatan] preload gagal: {p} ({ex})", flush=True)
         return n
 
@@ -766,6 +776,7 @@ try:
         draw_safe_zone_overlay,
     )
 except Exception as _e_postfx:
+    logging.warning("[render.py:768] Exception tertangkap: %s", _e_postfx)
     print(f"[peringatan] postfx_transitions tidak aktif: {_e_postfx}")
     apply_postfx = None
     blend_transition = None
@@ -960,7 +971,8 @@ try:
     register_blend("exclusion")(_wrap_ext_blend(_ext_exclusion))
     register_blend("colordodge", "color_dodge")(_wrap_ext_blend(_ext_colordodge))
     register_blend("colorburn", "color_burn")(_wrap_ext_blend(_ext_colorburn))
-except Exception:
+except Exception as _exc:
+    logging.warning("[render.py:963] Exception tertangkap: %s", _exc)
     pass
 
 
@@ -1153,7 +1165,8 @@ class World:
             try:
                 from maps.earth_assets import resolve_geojson_path
                 path = resolve_geojson_path(path)
-            except Exception:
+            except Exception as _exc:
+                logging.warning("[render.py:1156] Exception tertangkap: %s", _exc)
                 pass
         self.path = path
         self.ext, self.holes = [], []
@@ -1180,6 +1193,7 @@ class World:
             with open(path, "r", encoding="utf-8") as f:
                 gj = json.load(f)
         except Exception as ex:  # noqa: BLE001
+            logging.warning("[render.py:1182] Exception tertangkap: %s", ex)
             print(f"[peringatan] GeoJSON tambahan gagal dibaca: {path} ({ex})", flush=True)
             return 0
         n0 = self._nfeat
@@ -1303,7 +1317,8 @@ def normalize_scenes(data, audio_dur=0.0):
     try:
         from core.scene_validator import normalize_scene_schema
         data = normalize_scene_schema(data)
-    except Exception:
+    except Exception as _exc:
+        logging.warning("[render.py:1306] Exception tertangkap: %s", _exc)
         pass
     meta = data.get("meta", {})
     scenes = sorted(data.get("scenes", []), key=lambda s: float(s.get("start", 0)))
@@ -1367,7 +1382,8 @@ def wav_duration(path):
     try:
         with wave.open(path, "rb") as w:
             return w.getnframes() / float(w.getframerate())
-    except Exception:
+    except Exception as _exc:
+        logging.warning("[render.py:1370] Exception tertangkap: %s", _exc)
         return 0.0
 
 
@@ -1449,7 +1465,8 @@ def default_plugin_dirs(extra=None):
         dirs.append(os.path.abspath(str(extra)))
     try:
         here = os.path.dirname(os.path.abspath(__file__))
-    except NameError:
+    except NameError as _exc:
+        logging.warning("[render.py:1452] Exception tertangkap: %s", _exc)
         here = os.getcwd()
     for base in (os.getcwd(), here):
         d = os.path.join(base, "plugins")
@@ -1489,6 +1506,7 @@ def load_plugins(dirs=None, quiet=False):
                 if not quiet:
                     print(f"[plugin] {base}: {', '.join(new) if new else '(tanpa elemen baru)'}", file=sys.stderr, flush=True)
             except Exception as ex:  # noqa: BLE001
+                logging.warning("[render.py:1491] Exception tertangkap: %s", ex)
                 _PLUGINS[path] = None
                 for n in [n for n in ELEMENT_REGISTRY if n not in before]:
                     del ELEMENT_REGISTRY[n]
@@ -2686,7 +2704,8 @@ class Renderer:
         """Spec easing -> fungsi (di-cache). None bila tidak dikenal (diberi peringatan sekali)."""
         try:
             key = json.dumps(spec, sort_keys=True, default=str)
-        except (TypeError, ValueError):
+        except (TypeError, ValueError) as _exc:
+            logging.warning("[render.py:2689] Exception tertangkap: %s", _exc)
             key = repr(spec)
         if key in self._ease_cache:
             return self._ease_cache[key]
@@ -2717,11 +2736,13 @@ class Renderer:
         """Durasi & jarak luncur animasi masuk; bisa ditimpa lewat 'enterDur' / 'enterDist'."""
         try:
             d = float(it.get("enterDur", dur))
-        except (TypeError, ValueError):
+        except (TypeError, ValueError) as _exc:
+            logging.warning("[render.py:2720] Exception tertangkap: %s", _exc)
             d = dur
         try:
             s = float(it.get("enterDist", dist))
-        except (TypeError, ValueError):
+        except (TypeError, ValueError) as _exc:
+            logging.warning("[render.py:2724] Exception tertangkap: %s", _exc)
             s = dist
         return max(1e-3, d), s
 
@@ -2764,7 +2785,8 @@ class Renderer:
             return x, y
         try:
             zd = float(zd)
-        except (TypeError, ValueError):
+        except (TypeError, ValueError) as _exc:
+            logging.warning("[render.py:2767] Exception tertangkap: %s", _exc)
             return x, y
         if zd == 0.0:
             return x, y
@@ -2806,7 +2828,8 @@ class Renderer:
                     it = {**it, **ov}             # dict gabungan dibuat SEKALI per scene (cache berbasis id tetap stabil)
                 try:
                     z = float(it.get("z_index", entry.z_index))
-                except (TypeError, ValueError):
+                except (TypeError, ValueError) as _exc:
+                    logging.warning("[render.py:2809] Exception tertangkap: %s", _exc)
                     z = entry.z_index
                 plan.append((z, seq, entry, it))
                 seq += 1
@@ -2826,7 +2849,8 @@ class Renderer:
             mode = None
         try:
             op = clamp01(float(it.get("opacity", 1.0)))
-        except (TypeError, ValueError):
+        except (TypeError, ValueError) as _exc:
+            logging.warning("[render.py:2829] Exception tertangkap: %s", _exc)
             op = 1.0
         try:
             if mode is None and op >= 0.999:
@@ -2835,6 +2859,7 @@ class Renderer:
                 with blend_scope(mode, op):
                     entry.handler(self, ctx, it)
         except Exception as ex:  # noqa: BLE001
+            logging.warning("[render.py:2837] Exception tertangkap: %s", ex)
             if not getattr(entry, "plugin", getattr(entry, "is_plugin", False)):
                 raise                      # elemen bawaan: biarkan error tampil apa adanya (perilaku lama)
             self._warn(f"plugin '{entry.plugin}' / elemen '{entry.name}' gagal: {ex!r}")
@@ -3280,6 +3305,7 @@ def ensure_geojson(path):
             print(f"[data] tersimpan: {path} ({len(blob) / 1e6:.1f} MB)", flush=True)
             return path
         except Exception as ex:  # noqa: BLE001
+            logging.warning("[render.py:3282] Exception tertangkap: %s", ex)
             last = ex
             print(f"[data] gagal ({ex}); mencoba sumber lain...", flush=True)
     raise SystemExit(f"Tidak bisa mengunduh {GEOJSON_NAME}: {last}\n"
@@ -3353,7 +3379,8 @@ def prepare_scene_v3(data: dict, args=None) -> dict:
         if meta.get("preset"):
             data = apply_composition_preset(data, meta.get("preset"))
             meta = data.setdefault("meta", {})
-    except Exception:
+    except Exception as _exc:
+        logging.warning("[render.py:3356] Exception tertangkap: %s", _exc)
         adapt_scene_for_aspect = None
 
     # 2. Import file SRT otomatis jika meta.srt diberikan
@@ -3385,6 +3412,7 @@ def prepare_scene_v3(data: dict, args=None) -> dict:
                         s0, s1 = float(sc.get("start", 0.0)), float(sc.get("end", 0.0))
                         sc["visual_beats"] = [b for b in beats if s0 <= float(b["t"]) < s1]
     except Exception as _e_cap:
+        logging.warning("[render.py:3387] Exception tertangkap: %s", _e_cap)
         print(f'[peringatan] prepare_scene_v3 error: {_e_cap}', file=sys.stderr)
 
     # 4. Adaptasi responsif 16:9 -> 9:16 jika diminta
@@ -3418,7 +3446,8 @@ def _apply_v3_postfx(local_vars):
             if ctx is not None and hasattr(ctx, "canvas"):
                 ctx.canvas = graded
             return graded
-    except Exception:
+    except Exception as _exc:
+        logging.warning("[render.py:3421] Exception tertangkap: %s", _exc)
         pass
     return local_vars.get("canvas")
 
@@ -3547,7 +3576,8 @@ def main():
             if not _val_rep.is_valid:
                 print(_val_rep.summary())
                 raise SystemExit("[GAGAL VALIDASI PRA-RENDER] Perbaiki error di atas atau jalankan dengan --skip-validate.")
-        except ImportError:
+        except ImportError as _exc:
+            logging.warning("[render.py:3550] Exception tertangkap: %s", _exc)
             pass
 
     meta = data.get("meta", {})
@@ -3604,7 +3634,8 @@ def main():
         from core.gpu_accel import resolve_ffmpeg_and_encoder, gpu_info
         ffmpeg, v_encoder = resolve_ffmpeg_and_encoder(args.encoder)
         _ginfo = gpu_info()
-    except Exception:
+    except Exception as _exc:
+        logging.warning("[render.py:3607] Exception tertangkap: %s", _exc)
         ffmpeg, v_encoder = imageio_ffmpeg.get_ffmpeg_exe(), "libx264"
         _ginfo = {"device": "cpu"}
     print(f"[encoder] {v_encoder} | device={_ginfo.get('device')} ({_ginfo.get('gpu_name') or 'CPU'})", flush=True)
@@ -3625,7 +3656,8 @@ def main():
     try:
         from core.gpu_accel import get_device as _get_dev
         _is_cuda = (_get_dev() == "cuda")
-    except Exception:
+    except Exception as _exc:
+        logging.warning("[render.py:3628] Exception tertangkap: %s", _exc)
         _is_cuda = False
     if _is_cuda and args.workers <= 0:
         workers = 1
@@ -3659,7 +3691,8 @@ def main():
     def write(b):
         try:
             proc.stdin.write(b)
-        except (BrokenPipeError, OSError):
+        except (BrokenPipeError, OSError) as _exc:
+            logging.warning("[render.py:3662] Exception tertangkap: %s", _exc)
             errlog.seek(0)
             raise SystemExit("ffmpeg berhenti:\n" + errlog.read().decode("utf-8", "ignore")[-1500:])
 
@@ -3715,11 +3748,13 @@ def main():
             finally:
                 if os.path.exists(_tmp_vid):
                     os.remove(_tmp_vid)
-    except KeyboardInterrupt:
+    except KeyboardInterrupt as _exc:
+        logging.warning("[render.py:3718] Exception tertangkap: %s", _exc)
         print("\n[dibatalkan]")
         try:
             proc.kill()
-        except Exception:  # noqa: BLE001
+        except Exception as _exc:  # noqa: BLE001
+            logging.warning("[render.py:3722] Exception tertangkap: %s", _exc)
             pass
         raise SystemExit(130)
     finally:
@@ -3745,5 +3780,6 @@ try:
     from video.video_decoder import shutdown_decoders as _sd_cleanup
     import atexit as _atexit_r
     _atexit_r.register(_sd_cleanup)
-except Exception:
+except Exception as _exc:
+    logging.warning("[render.py:3748] Exception tertangkap: %s", _exc)
     pass

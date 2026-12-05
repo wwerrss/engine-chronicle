@@ -1,10 +1,12 @@
+import logging
 # -*- coding: utf-8 -*-
 import os
 import unittest
 import numpy as np
 try:
     from shapely.geometry import LineString
-except ImportError:
+except ImportError as _exc:
+    logging.warning("[tests/test_bugfixes_v4.py:7] Exception tertangkap: %s", _exc)
     LineString = None
 
 from render import Renderer, ELEMENT_REGISTRY

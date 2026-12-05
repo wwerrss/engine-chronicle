@@ -5,6 +5,7 @@ Terrain 9D : Specular highlight + 15× exag + multi-AO + rich color grade
 Cloud V9   : Worley cellular cumulus (keep from V9)
 Universal  — global, not locked to one region/topic.
 """
+import logging
 
 import sys, os, io, math, time, hashlib, struct, zlib, threading, functools
 import numpy as np
@@ -23,7 +24,8 @@ from pathlib import Path
 
 try:
     from PIL import Image, ImageFilter, ImageDraw, ImageFont, ImageEnhance
-except ImportError:
+except ImportError as _exc:
+    logging.warning("[plugins/cinema_map_v2.py:26] Exception tertangkap: %s", _exc)
     raise ImportError("pillow required")
 
 try:
@@ -31,7 +33,8 @@ try:
     import torch.nn.functional as F
     HAS_TORCH = torch.cuda.is_available()
     DEVICE = torch.device("cuda") if HAS_TORCH else torch.device("cpu")
-except ImportError:
+except ImportError as _exc:
+    logging.warning("[plugins/cinema_map_v2.py:34] Exception tertangkap: %s", _exc)
     HAS_TORCH = False
     DEVICE = None
 
@@ -215,7 +218,9 @@ def _fetch_dem_tile(tx, ty, zoom):
             arr=np.array(img,dtype=np.float32)
             dem=(arr[:,:,0]*256+arr[:,:,1]+arr[:,:,2]/256)-32768
             np.save(str(path),dem); return dem
-        except: continue
+        except Exception as _exc:
+            logging.warning("[plugins/cinema_map_v2.py:218] Exception tertangkap: %s", _exc)
+            continue
     return _make_procedural_dem(tx,ty,zoom)
 
 def _build_dem_patch(cx_lon, cy_lat, span_deg, out_W, out_H, zoom=8):
@@ -545,7 +550,9 @@ def _render_terrain_9d(dem, W, H, cx_lon, cy_lat, sun_az=315.0, sun_alt=20.0, ti
             for ch in range(3):
                 rgb[:,:,ch] = np.where(ocean_mask, rgb[:,:,ch],
                                        rgb[:,:,ch]*0.65 + tex[:,:,ch]*0.35)
-        except: pass
+        except Exception as _exc:
+            logging.warning("[plugins/cinema_map_v2.py:548] Exception tertangkap: %s", _exc)
+            pass
 
     # ── 4. Multi-layer AO (do BEFORE hillshade to get base depth) ────────
     ao = _multi_scale_ao_9d(dem)
@@ -708,7 +715,9 @@ def _draw_labels(draw, cx_lon, cy_lat, span_deg, W, H):
     placed=[]
     def _place(text, px, py, font, col, shd):
         try:    bbox=draw.textbbox((px,py),text,font=font,anchor="mm")
-        except: w=len(text)*6; bbox=(px-w//2,py-7,px+w//2,py+7)
+        except Exception as _exc:
+            logging.warning("[plugins/cinema_map_v2.py:711] Exception tertangkap: %s", _exc)
+            w=len(text)*6; bbox=(px-w//2,py-7,px+w//2,py+7)
         for ob in placed:
             if not(bbox[2]<ob[0] or bbox[0]>ob[2] or bbox[3]<ob[1] or bbox[1]>ob[3]): return
         placed.append(bbox)
@@ -717,7 +726,9 @@ def _draw_labels(draw, cx_lon, cy_lat, span_deg, W, H):
     try:
         from render import get_font
         fs=get_font("sans",10); fm=get_font("sans",12); fl=get_font("sans",15)
-    except: fs=fm=fl=None
+    except Exception as _exc:
+        logging.warning("[plugins/cinema_map_v2.py:720] Exception tertangkap: %s", _exc)
+        fs=fm=fl=None
     for (name,lon,lat,size) in COUNTRY_LABELS:
         if lon<lon0-2 or lon>lon1+2 or lat<lat0-2 or lat>lat1+2: continue
         px,py=_ll2px(lon,lat,cx_lon,cy_lat,span_deg,W,H)
@@ -827,7 +838,8 @@ def _render_cinema_map_9d(W, H, cx_lon, cy_lat, span_deg, tilt_deg=0.0,
 def _handle_cinema_map(R, ctx, it):
     try:
         from render import get_t, get_until, env, make_easing, clamp01
-    except:
+    except Exception as _exc:
+        logging.warning("[plugins/cinema_map_v2.py:830] Exception tertangkap: %s", _exc)
         get_t=lambda i,d: i.get("t",d); get_until=lambda i,d: i.get("until",d)
         env=lambda t,t0,u,fi,fo: min(1.0,(t-t0)/max(0.001,fi)) if t<t0+fi else (1.0 if t<u-fo else max(0.0,1.0-(t-(u-fo))/max(0.001,fo)))
         def make_easing(n):
@@ -846,7 +858,9 @@ def _handle_cinema_map(R, ctx, it):
             cx_lon=ctx.cam.cx
             cy_lat=math.degrees(2*math.atan(math.exp(ctx.cam.cy))-math.pi/2)
             span_deg=ctx.cam.span
-        except: cx_lon,cy_lat,span_deg=0.0,20.0,60.0
+        except Exception as _exc:
+            logging.warning("[plugins/cinema_map_v2.py:849] Exception tertangkap: %s", _exc)
+            cx_lon,cy_lat,span_deg=0.0,20.0,60.0
         tilt_deg=0.0
     else:
         ep=make_easing(it.get("easing","easeOutExpo"))

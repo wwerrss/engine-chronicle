@@ -8,6 +8,7 @@ export/scene_cache_renderer.py - Per-Scene Hash Caching & Fast Draft Mode
 - Terintegrasi dengan core.project_manager untuk isolasi multi-proyek.
 """
 from __future__ import annotations
+import logging
 
 import argparse
 import hashlib
@@ -22,12 +23,14 @@ from typing import Any, Dict, List, Optional
 
 try:
     from core.project_manager import get_paths as _pm_get_paths
-except Exception:
+except Exception as _exc:
+    logging.warning("[export/scene_cache_renderer.py:25] Exception tertangkap: %s", _exc)
     _pm_get_paths = None
 
 try:
     from maps.earth_assets import resolve_geojson_path as _resolve_geojson_path
-except Exception:
+except Exception as _exc:
+    logging.warning("[export/scene_cache_renderer.py:30] Exception tertangkap: %s", _exc)
     _resolve_geojson_path = None
 
 

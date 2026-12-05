@@ -1,4 +1,5 @@
 from __future__ import annotations
+import logging
 
 import copy
 import inspect
@@ -34,7 +35,8 @@ def adapt_scene_format(scene_data: Dict[str, Any], aspect: str = "16:9") -> Dict
             res = adapt_scene_to_aspect(cloned, aspect)
             if isinstance(res, dict):
                 cloned = res
-    except Exception:
+    except Exception as _exc:
+        logging.warning("[export/production_pipeline.py:37] Exception tertangkap: %s", _exc)
         pass
 
     meta = cloned.setdefault("meta", {})

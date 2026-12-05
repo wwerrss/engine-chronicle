@@ -4,6 +4,7 @@ plugins/docu_pro_v4.py - Paket Elemen Dokumenter V4 (Johnny Harris / Vox / NatGe
 Otomatis dimuat oleh render.py tanpa mengubah inti renderer.
 """
 from __future__ import annotations
+import logging
 
 import math
 import os
@@ -38,7 +39,8 @@ def _doc_font(kind: str, size: int):
         if os.path.isfile(fpath):
             try:
                 return ImageFont.truetype(fpath, size)
-            except Exception:
+            except Exception as _exc:
+                logging.warning("[plugins/docu_pro_v4.py:41] Exception tertangkap: %s", _exc)
                 pass
     fallback = "serif" if "serif" in kind else ("mono" if "mono" in kind else "sans_bold")
     return get_font(fallback, size)

@@ -8,6 +8,7 @@ Elemen:
   - proportionalTreemap : Diagram blok proporsional untuk pangsa pasar atau alokasi anggaran
 """
 from __future__ import annotations
+import logging
 
 import os
 from functools import lru_cache
@@ -25,7 +26,8 @@ def _font(size: int, bold: bool = False, mono: bool = False):
     try:
         if os.path.isfile(fpath):
             return ImageFont.truetype(fpath, max(10, int(size)))
-    except Exception:
+    except Exception as _exc:
+        logging.warning("[plugins/finance_data_fx.py:28] Exception tertangkap: %s", _exc)
         pass
     return ImageFont.load_default()
 

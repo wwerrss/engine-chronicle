@@ -1,4 +1,5 @@
 from __future__ import annotations
+import logging
 
 import math
 import os
@@ -75,7 +76,8 @@ def load_audio_buffer(
             if max_duration is not None:
                 stereo = stereo[: int(round(max_duration * target_sr))]
             return stereo
-        except Exception:
+        except Exception as _exc:
+            logging.warning("[audio/broadcast_mixer.py:78] Exception tertangkap: %s", _exc)
             pass
 
     # Fallback decoding via ffmpeg
@@ -169,7 +171,8 @@ def _biquad_filter(x: np.ndarray, b: Tuple[float, float, float], a: Tuple[float,
     try:
         from scipy.signal import lfilter
         return lfilter(b_norm, a_norm, x, axis=0).astype(np.float32)
-    except Exception:
+    except Exception as _exc:
+        logging.warning("[audio/broadcast_mixer.py:172] Exception tertangkap: %s", _exc)
         pass
     # Fallback Direct Form II Transposed murni Python/NumPy
     arr = np.asarray(x, dtype=np.float64)

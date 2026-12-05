@@ -8,6 +8,7 @@ Elemen:
   - processSteps   : Tahapan proses berurutan (1 -> N) dengan indikator progres aktif
 """
 from __future__ import annotations
+import logging
 
 import math
 import os
@@ -26,7 +27,8 @@ def _font(size: int, bold: bool = False, mono: bool = False):
     try:
         if os.path.isfile(fpath):
             return ImageFont.truetype(fpath, max(10, int(size)))
-    except Exception:
+    except Exception as _exc:
+        logging.warning("[plugins/science_explainer_fx.py:29] Exception tertangkap: %s", _exc)
         pass
     return ImageFont.load_default()
 

@@ -2,6 +2,7 @@
 """
 tests/test_chronicles_e2e.py — Automated Health, Schema, & Render Smoke Tests
 """
+import logging
 import importlib
 import json
 import os
@@ -37,6 +38,7 @@ class TestChroniclesSystem(unittest.TestCase):
                 try:
                     importlib.import_module(mod)
                 except Exception as exc:
+                    logging.warning("[tests/test_chronicles_e2e.py:39] Exception tertangkap: %s", exc)
                     failures.append(f"{rel}: {exc}")
         self.assertEqual(failures, [], f"Ada modul gagal diimpor: {failures}")
 

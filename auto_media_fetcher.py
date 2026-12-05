@@ -3,6 +3,7 @@
 auto_media_fetcher.py - Pencari Otomatis Foto Tokoh, Dokumen, & Arsip Sejarah
 """
 from __future__ import annotations
+import logging
 
 import argparse
 import hashlib
@@ -30,7 +31,8 @@ def _http_get_json(url: str, timeout: float = 12.0) -> Optional[Dict[str, Any]]:
         req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
         with urllib.request.urlopen(req, timeout=timeout) as resp:
             return json.loads(resp.read().decode("utf-8", errors="ignore"))
-    except Exception:
+    except Exception as _exc:
+        logging.warning("[auto_media_fetcher.py:33] Exception tertangkap: %s", _exc)
         return None
 
 
@@ -51,7 +53,8 @@ def _download_and_save_image(img_url: str, out_path: str, timeout: float = 15.0)
         os.makedirs(os.path.dirname(os.path.abspath(out_path)), exist_ok=True)
         rgb_im.save(out_path, "JPEG", quality=92)
         return True
-    except Exception:
+    except Exception as _exc:
+        logging.warning("[auto_media_fetcher.py:54] Exception tertangkap: %s", _exc)
         return False
 
 
@@ -105,7 +108,8 @@ def _search_web_fallback(query: str) -> Optional[Tuple[str, str]]:
                 u = r.get("image")
                 if u and u.startswith("http"):
                     return (u, f"Web / {r.get('source') or 'Web Archive'}")
-    except Exception:
+    except Exception as _exc:
+        logging.warning("[auto_media_fetcher.py:108] Exception tertangkap: %s", _exc)
         pass
     return None
 
@@ -122,7 +126,8 @@ def fetch_media_for_query(query: str, media_dir: str = "media", prefer_portrait:
         if os.path.isfile(meta_file):
             try:
                 credit = json.load(open(meta_file, encoding="utf-8")).get("credit", credit)
-            except Exception:
+            except Exception as _exc:
+                logging.warning("[auto_media_fetcher.py:125] Exception tertangkap: %s", _exc)
                 pass
         return (out_file.replace("\\", "/"), credit)
 
@@ -159,7 +164,8 @@ def _generate_editorial_fallback(query: str, out_path: str) -> str:
                     font_big = ImageFont.truetype(fp, sz)
                 else:
                     font_sm = ImageFont.truetype(fp, sz)
-            except Exception:
+            except Exception as _exc:
+                logging.warning("[auto_media_fetcher.py:162] Exception tertangkap: %s", _exc)
                 pass
     d.text((400, 340), initials, font=font_big, fill=(235, 195, 95), anchor="mm")
     d.text((400, 490), query.upper()[:34], font=font_sm, fill=(220, 226, 236), anchor="mm")

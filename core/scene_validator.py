@@ -1,4 +1,5 @@
 from __future__ import annotations
+import logging
 
 import os
 import json
@@ -175,7 +176,8 @@ def _probe_audio_duration(audio_path: str) -> Optional[float]:
                 rate = wf.getframerate()
                 if rate > 0:
                     return frames / float(rate)
-        except Exception:
+        except Exception as _exc:
+            logging.warning("[core/scene_validator.py:178] Exception tertangkap: %s", _exc)
             pass
     ffprobe = shutil.which("ffprobe")
     if ffprobe:
@@ -187,7 +189,8 @@ def _probe_audio_duration(audio_path: str) -> Optional[float]:
             ).strip()
             if out and out != "N/A":
                 return float(out)
-        except Exception:
+        except Exception as _exc:
+            logging.warning("[core/scene_validator.py:190] Exception tertangkap: %s", _exc)
             pass
     return None
 
@@ -260,6 +263,7 @@ def validate_scene(
                 if not isinstance(gj_obj, dict) or ("features" not in gj_obj and "geometries" not in gj_obj):
                     report.errors.append(f"Struktur GeoJSON tidak valid: '{gj_path}'")
             except Exception as e:
+                logging.warning("[core/scene_validator.py:262] Exception tertangkap: %s", e)
                 report.errors.append(f"Gagal membaca GeoJSON '{gj_path}': {e}")
 
     allowed_keys = set(BUILTIN_SCENE_KEYS)
@@ -270,7 +274,8 @@ def validate_scene(
             import render as _rnd
             if hasattr(_rnd, "ELEMENT_REGISTRY"):
                 allowed_keys.update(_rnd.ELEMENT_REGISTRY.keys())
-        except Exception:
+        except Exception as _exc:
+            logging.warning("[core/scene_validator.py:273] Exception tertangkap: %s", _exc)
             pass
 
     prev_end = -1.0

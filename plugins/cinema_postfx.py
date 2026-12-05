@@ -11,6 +11,7 @@ Elemen yang didaftarkan:
 """
 
 from __future__ import annotations
+import logging
 
 import math
 import numpy as np
@@ -56,7 +57,8 @@ def _parse_color(color: str, default=(255, 68, 68)):
     try:
         c = color.lstrip("#")
         return int(c[0:2], 16), int(c[2:4], 16), int(c[4:6], 16)
-    except Exception:
+    except Exception as _exc:
+        logging.warning("[plugins/cinema_postfx.py:59] Exception tertangkap: %s", _exc)
         return default
 
 

@@ -8,6 +8,7 @@ Elemen terdaftar:
 - interviewLowerThird : Lower-third narasumber wawancara (gaya vox | dw | netflix)
 """
 from __future__ import annotations
+import logging
 
 import math
 import os
@@ -35,7 +36,8 @@ def _get_paper_texture(name: str, size: Tuple[int, int]) -> Optional[Image.Image
             _MM_TEX_CACHE.pop(next(iter(_MM_TEX_CACHE)))
         _MM_TEX_CACHE[key] = im
         return im
-    except Exception:
+    except Exception as _exc:
+        logging.warning("[plugins/mixed_media_v4.py:38] Exception tertangkap: %s", _exc)
         return None
 
 
@@ -56,18 +58,21 @@ def _safe_font(R, style: str, size: int):
     try:
         from render import get_font
         return get_font(style, max(8, int(size)))
-    except Exception:
+    except Exception as _exc:
+        logging.warning("[plugins/mixed_media_v4.py:59] Exception tertangkap: %s", _exc)
         try:
             from render import get_font
             return get_font("sans", max(8, int(size)))
-        except Exception:
+        except Exception as _exc:
+            logging.warning("[plugins/mixed_media_v4.py:63] Exception tertangkap: %s", _exc)
             return ImageFont.load_default()
 
 from PIL import Image, ImageDraw, ImageEnhance, ImageFilter
 
 try:
     from render import register_element
-except ImportError:
+except ImportError as _exc:
+    logging.warning("[plugins/mixed_media_v4.py:70] Exception tertangkap: %s", _exc)
     import __main__
     register_element = getattr(__main__, "register_element")
 

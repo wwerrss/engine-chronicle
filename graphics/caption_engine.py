@@ -1,4 +1,5 @@
 from __future__ import annotations
+import logging
 
 import os
 import re
@@ -251,7 +252,8 @@ def detect_narration_beats(
             sr = wf.getframerate()
             n_frames = wf.getnframes()
             raw_bytes = wf.readframes(n_frames)
-    except Exception:
+    except Exception as _exc:
+        logging.warning("[graphics/caption_engine.py:254] Exception tertangkap: %s", _exc)
         return []
 
     if sampwidth == 2:

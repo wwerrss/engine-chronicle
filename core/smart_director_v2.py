@@ -16,6 +16,7 @@ Arsitektur:
 """
 
 from __future__ import annotations
+import logging
 
 import json
 import os
@@ -617,7 +618,8 @@ class ScenePlanner:
                 and float(getattr(res, "span_deg", 180.0)) < 140.0
             ):
                 return True
-        except Exception:
+        except Exception as _exc:
+            logging.warning("[core/smart_director_v2.py:620] Exception tertangkap: %s", _exc)
             pass
         return bool(re.search(
             r"\b(?:selat|terusan|laut|samudra|perbatasan|pulau|gunung|sungai)\s+[A-Z][a-z]{2,}",
@@ -646,7 +648,8 @@ class ScenePlanner:
                 v = float(r.replace(",", "."))
                 if 0 < v < 1e9:
                     vals.append(v)
-            except Exception:
+            except Exception as _exc:
+                logging.warning("[core/smart_director_v2.py:649] Exception tertangkap: %s", _exc)
                 pass
         return vals
 
@@ -994,7 +997,8 @@ class LLMEnhancer:
             self.client  = genai.GenerativeModel(self.model)
             self.enabled = True
             print(f"[SmartDirector] LLM: Gemini {self.model} aktif ✓")
-        except ImportError:
+        except ImportError as _exc:
+            logging.warning("[core/smart_director_v2.py:997] Exception tertangkap: %s", _exc)
             print("[SmartDirector] LLM: google-generativeai tidak terinstall — mode heuristik")
 
     def enhance_scene_json(self, scenes: list[dict], transcript: str, genre: str) -> list[dict]:
@@ -1030,6 +1034,7 @@ class LLMEnhancer:
                 for i, s in enumerate(enhanced[:len(scenes)]):
                     scenes[i].update({k: v for k, v in s.items() if k in scenes[i]})
         except Exception as e:
+            logging.warning("[core/smart_director_v2.py:1032] Exception tertangkap: %s", e)
             print(f"[SmartDirector] LLM enhance gagal: {e} — menggunakan heuristik")
 
         return scenes

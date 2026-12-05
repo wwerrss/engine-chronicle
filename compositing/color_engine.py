@@ -1,4 +1,5 @@
 from __future__ import annotations
+import logging
 
 import os
 from typing import Any, Dict, Optional, Tuple
@@ -78,7 +79,8 @@ def load_cube_lut(cube_path: str) -> Tuple[np.ndarray, np.ndarray, np.ndarray]:
             elif len(parts) == 3:
                 try:
                     rows.append((float(parts[0]), float(parts[1]), float(parts[2])))
-                except ValueError:
+                except ValueError as _exc:
+                    logging.warning("[compositing/color_engine.py:81] Exception tertangkap: %s", _exc)
                     continue
 
     if size <= 1 or len(rows) < size ** 3:

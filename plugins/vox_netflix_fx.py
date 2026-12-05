@@ -12,6 +12,7 @@ Menambahkan 7 elemen sinematik & editorial:
   7. audioWaveform    - Visualizer gelombang suara siaran / rekaman sadapan / narasi
 """
 from __future__ import annotations
+import logging
 
 import math
 import os
@@ -56,7 +57,8 @@ def _vx_font(kind: str, size: int):
         if os.path.isfile(fpath):
             try:
                 return ImageFont.truetype(fpath, size)
-            except Exception:
+            except Exception as _exc:
+                logging.warning("[plugins/vox_netflix_fx.py:59] Exception tertangkap: %s", _exc)
                 pass
     fallback = "serif" if "serif" in kind else ("mono" if "mono" in kind else "sans_bold")
     return get_font(fallback, size)

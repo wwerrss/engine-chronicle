@@ -11,6 +11,7 @@ Fitur:
   5. Integrasi FFmpeg akhir (adelay + pan + amix + alimiter).
 """
 from __future__ import annotations
+import logging
 import hashlib
 
 import math
@@ -148,7 +149,8 @@ def _extract_x(it: dict) -> float:
     if isinstance(pos, (list, tuple)) and len(pos) >= 1:
         try:
             return max(0.0, min(1.0, float(pos[0])))
-        except (TypeError, ValueError):
+        except (TypeError, ValueError) as _exc:
+            logging.warning("[audio_engine.py:151] Exception tertangkap: %s", _exc)
             pass
     if isinstance(pos, str):
         p = pos.strip().lower()
