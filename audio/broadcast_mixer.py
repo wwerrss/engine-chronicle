@@ -10,6 +10,7 @@ from dataclasses import dataclass
 from typing import Any, Dict, List, Optional, Tuple
 
 import numpy as np
+logger = logging.getLogger(__name__)
 
 
 SAMPLE_RATE = 48000
@@ -77,7 +78,7 @@ def load_audio_buffer(
                 stereo = stereo[: int(round(max_duration * target_sr))]
             return stereo
         except Exception as _exc:
-            logging.warning("[audio/broadcast_mixer.py:78] Exception tertangkap: %s", _exc)
+            logger.warning("[load_audio_buffer] gagal mengakses berkas/direktori: %s", _exc)
             pass
 
     # Fallback decoding via ffmpeg
@@ -172,7 +173,7 @@ def _biquad_filter(x: np.ndarray, b: Tuple[float, float, float], a: Tuple[float,
         from scipy.signal import lfilter
         return lfilter(b_norm, a_norm, x, axis=0).astype(np.float32)
     except Exception as _exc:
-        logging.warning("[audio/broadcast_mixer.py:172] Exception tertangkap: %s", _exc)
+        logger.warning("[_biquad_filter] gagal memuat modul opsional (scipy.signal): %s", _exc)
         pass
     # Fallback Direct Form II Transposed murni Python/NumPy
     arr = np.asarray(x, dtype=np.float64)

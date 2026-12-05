@@ -14,6 +14,7 @@ import math
 import os
 import re
 from typing import Any, Dict, Optional, Tuple
+logger = logging.getLogger(__name__)
 
 _TEX_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "assets", "textures")
 _MM_TEX_CACHE: Dict[Tuple[str, int, int], Image.Image] = {}
@@ -37,7 +38,7 @@ def _get_paper_texture(name: str, size: Tuple[int, int]) -> Optional[Image.Image
         _MM_TEX_CACHE[key] = im
         return im
     except Exception as _exc:
-        logging.warning("[plugins/mixed_media_v4.py:38] Exception tertangkap: %s", _exc)
+        logger.warning("[_get_paper_texture] gagal mengakses berkas/direktori: %s", _exc)
         return None
 
 
@@ -59,12 +60,12 @@ def _safe_font(R, style: str, size: int):
         from render import get_font
         return get_font(style, max(8, int(size)))
     except Exception as _exc:
-        logging.warning("[plugins/mixed_media_v4.py:59] Exception tertangkap: %s", _exc)
+        logger.warning("[_safe_font] gagal memuat modul opsional (render): %s", _exc)
         try:
             from render import get_font
             return get_font("sans", max(8, int(size)))
         except Exception as _exc:
-            logging.warning("[plugins/mixed_media_v4.py:63] Exception tertangkap: %s", _exc)
+            logger.warning("[_safe_font] gagal memuat modul opsional (render): %s", _exc)
             return ImageFont.load_default()
 
 from PIL import Image, ImageDraw, ImageEnhance, ImageFilter
@@ -72,7 +73,7 @@ from PIL import Image, ImageDraw, ImageEnhance, ImageFilter
 try:
     from render import register_element
 except ImportError as _exc:
-    logging.warning("[plugins/mixed_media_v4.py:70] Exception tertangkap: %s", _exc)
+    logger.warning("[module_init] gagal memuat modul opsional (render): %s", _exc)
     import __main__
     register_element = getattr(__main__, "register_element")
 

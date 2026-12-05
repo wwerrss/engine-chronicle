@@ -15,6 +15,7 @@ from functools import lru_cache
 from PIL import Image, ImageDraw, ImageFont
 
 from render import clamp01, col, ease_out, env, get_t, get_until, lerp, register_element
+logger = logging.getLogger(__name__)
 
 _ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -27,7 +28,7 @@ def _font(size: int, bold: bool = False, mono: bool = False):
         if os.path.isfile(fpath):
             return ImageFont.truetype(fpath, max(10, int(size)))
     except Exception as _exc:
-        logging.warning("[plugins/finance_data_fx.py:28] Exception tertangkap: %s", _exc)
+        logger.warning("[_font] gagal memuat font: %s", _exc)
         pass
     return ImageFont.load_default()
 

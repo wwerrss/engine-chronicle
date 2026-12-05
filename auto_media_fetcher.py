@@ -16,6 +16,7 @@ import urllib.parse
 import urllib.request
 from typing import Any, Dict, Optional, Tuple
 from PIL import Image
+logger = logging.getLogger(__name__)
 
 USER_AGENT = "ChronicleDocumentaryEngine/4.0 (Educational Documentary Production)"
 
@@ -32,7 +33,7 @@ def _http_get_json(url: str, timeout: float = 12.0) -> Optional[Dict[str, Any]]:
         with urllib.request.urlopen(req, timeout=timeout) as resp:
             return json.loads(resp.read().decode("utf-8", errors="ignore"))
     except Exception as _exc:
-        logging.warning("[auto_media_fetcher.py:33] Exception tertangkap: %s", _exc)
+        logger.warning("[_http_get_json] gagal mengunduh/mengambil data jaringan: %s", _exc)
         return None
 
 
@@ -54,7 +55,7 @@ def _download_and_save_image(img_url: str, out_path: str, timeout: float = 15.0)
         rgb_im.save(out_path, "JPEG", quality=92)
         return True
     except Exception as _exc:
-        logging.warning("[auto_media_fetcher.py:54] Exception tertangkap: %s", _exc)
+        logger.warning("[_download_and_save_image] gagal mengunduh/mengambil data jaringan: %s", _exc)
         return False
 
 
@@ -109,7 +110,7 @@ def _search_web_fallback(query: str) -> Optional[Tuple[str, str]]:
                 if u and u.startswith("http"):
                     return (u, f"Web / {r.get('source') or 'Web Archive'}")
     except Exception as _exc:
-        logging.warning("[auto_media_fetcher.py:108] Exception tertangkap: %s", _exc)
+        logger.warning("[_search_web_fallback] gagal memuat modul opsional (duckduckgo_search): %s", _exc)
         pass
     return None
 
@@ -127,7 +128,7 @@ def fetch_media_for_query(query: str, media_dir: str = "media", prefer_portrait:
             try:
                 credit = json.load(open(meta_file, encoding="utf-8")).get("credit", credit)
             except Exception as _exc:
-                logging.warning("[auto_media_fetcher.py:125] Exception tertangkap: %s", _exc)
+                logger.warning("[fetch_media_for_query] gagal memproses data JSON: %s", _exc)
                 pass
         return (out_file.replace("\\", "/"), credit)
 
@@ -165,7 +166,7 @@ def _generate_editorial_fallback(query: str, out_path: str) -> str:
                 else:
                     font_sm = ImageFont.truetype(fp, sz)
             except Exception as _exc:
-                logging.warning("[auto_media_fetcher.py:162] Exception tertangkap: %s", _exc)
+                logger.warning("[_generate_editorial_fallback] gagal memuat font: %s", _exc)
                 pass
     d.text((400, 340), initials, font=font_big, fill=(235, 195, 95), anchor="mm")
     d.text((400, 490), query.upper()[:34], font=font_sm, fill=(220, 226, 236), anchor="mm")

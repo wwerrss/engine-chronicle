@@ -15,6 +15,7 @@ import shutil
 import subprocess
 import sys
 from typing import Any, Dict, List, Optional
+logger = logging.getLogger(__name__)
 
 _ROOT = os.path.dirname(os.path.abspath(__file__))
 
@@ -32,7 +33,7 @@ def detect_hardware() -> Dict[str, Any]:
                         ram_gb = round(kb / (1024.0 * 1024.0), 2)
                         break
         except Exception as _exc:
-            logging.warning("[colab_setup.py:33] Exception tertangkap: %s", _exc)
+            logger.warning("[detect_hardware] gagal mengakses berkas/direktori: %s", _exc)
             pass
     else:
         try:
@@ -54,7 +55,7 @@ def detect_hardware() -> Dict[str, Any]:
             ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(st))
             ram_gb = round(st.ullTotalPhys / (1024.0 ** 3), 2)
         except Exception as _exc:
-            logging.warning("[colab_setup.py:54] Exception tertangkap: %s", _exc)
+            logger.warning("[detect_hardware] gagal menjalankan _MEMSTAT(): %s", _exc)
             pass
 
     gpu_name: Optional[str] = None
@@ -71,7 +72,7 @@ def detect_hardware() -> Dict[str, Any]:
                 if len(parts) > 1 and parts[1].isdigit():
                     gpu_vram_mb = int(parts[1])
         except Exception as _exc:
-            logging.warning("[colab_setup.py:70] Exception tertangkap: %s", _exc)
+            logger.warning("[detect_hardware] gagal menjalankan/menghentikan subproses: %s", _exc)
             pass
 
     gpu_available = bool(gpu_name)
@@ -125,7 +126,7 @@ def _ensure_symlink_or_copy(local_path: str, drive_path: str, is_dir: bool = Tru
             os.symlink(drive_path, local_path)
             return True
     except Exception as _exc:
-        logging.warning("[colab_setup.py:123] Exception tertangkap: %s", _exc)
+        logger.warning("[_ensure_symlink_or_copy] gagal mengakses berkas/direktori: %s", _exc)
         return False
 
 
@@ -151,7 +152,7 @@ def health_check(install_missing: bool = False) -> Dict[str, Any]:
             importlib.import_module(mod)
             modules_status[mod] = True
         except Exception as _exc:
-            logging.warning("[colab_setup.py:148] Exception tertangkap: %s", _exc)
+            logger.warning("[health_check] gagal memuat plugin/modul dinamis: %s", _exc)
             modules_status[mod] = False
 
     expected_dirs = ["assets/sfx", "assets/textures", "assets/bgm", "assets/fonts"]
@@ -185,7 +186,7 @@ def setup_colab_environment(
             if not os.path.isdir("/content/drive/MyDrive"):
                 drive.mount("/content/drive")
         except Exception as _exc:
-            logging.warning("[colab_setup.py:181] Exception tertangkap: %s", _exc)
+            logger.warning("[setup_colab_environment] gagal memuat modul opsional (google.colab): %s", _exc)
             pass
         if os.path.isdir(os.path.dirname(drive_base)) or os.path.isdir("/content/drive/MyDrive"):
             os.makedirs(drive_base, exist_ok=True)

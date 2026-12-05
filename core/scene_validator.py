@@ -8,6 +8,7 @@ import shutil
 import subprocess
 from dataclasses import dataclass, field
 from typing import Any, Dict, List, Optional, Set
+logger = logging.getLogger(__name__)
 
 
 BUILTIN_SCENE_KEYS = {
@@ -177,7 +178,7 @@ def _probe_audio_duration(audio_path: str) -> Optional[float]:
                 if rate > 0:
                     return frames / float(rate)
         except Exception as _exc:
-            logging.warning("[core/scene_validator.py:178] Exception tertangkap: %s", _exc)
+            logger.warning("[_probe_audio_duration] gagal mengakses berkas/direktori: %s", _exc)
             pass
     ffprobe = shutil.which("ffprobe")
     if ffprobe:
@@ -190,7 +191,7 @@ def _probe_audio_duration(audio_path: str) -> Optional[float]:
             if out and out != "N/A":
                 return float(out)
         except Exception as _exc:
-            logging.warning("[core/scene_validator.py:190] Exception tertangkap: %s", _exc)
+            logger.warning("[_probe_audio_duration] gagal menjalankan/menghentikan subproses: %s", _exc)
             pass
     return None
 
@@ -263,7 +264,7 @@ def validate_scene(
                 if not isinstance(gj_obj, dict) or ("features" not in gj_obj and "geometries" not in gj_obj):
                     report.errors.append(f"Struktur GeoJSON tidak valid: '{gj_path}'")
             except Exception as e:
-                logging.warning("[core/scene_validator.py:262] Exception tertangkap: %s", e)
+                logger.warning("[validate_scene] gagal memproses data JSON: %s", e)
                 report.errors.append(f"Gagal membaca GeoJSON '{gj_path}': {e}")
 
     allowed_keys = set(BUILTIN_SCENE_KEYS)
@@ -275,7 +276,7 @@ def validate_scene(
             if hasattr(_rnd, "ELEMENT_REGISTRY"):
                 allowed_keys.update(_rnd.ELEMENT_REGISTRY.keys())
         except Exception as _exc:
-            logging.warning("[core/scene_validator.py:273] Exception tertangkap: %s", _exc)
+            logger.warning("[validate_scene] gagal memuat modul opsional (render): %s", _exc)
             pass
 
     prev_end = -1.0

@@ -8,6 +8,7 @@ import json
 import os
 import sys
 import unittest
+logger = logging.getLogger(__name__)
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if ROOT not in sys.path:
@@ -38,7 +39,7 @@ class TestChroniclesSystem(unittest.TestCase):
                 try:
                     importlib.import_module(mod)
                 except Exception as exc:
-                    logging.warning("[tests/test_chronicles_e2e.py:39] Exception tertangkap: %s", exc)
+                    logger.warning("[TestChroniclesSystem.test_02_all_active_modules_importable] gagal memuat plugin/modul dinamis: %s", exc)
                     failures.append(f"{rel}: {exc}")
         self.assertEqual(failures, [], f"Ada modul gagal diimpor: {failures}")
 

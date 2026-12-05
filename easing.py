@@ -26,6 +26,7 @@ import zlib
 import imageio_ffmpeg
 import numpy as np
 from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont, ImageOps
+logger = logging.getLogger(__name__)
 
 _RESAMPLE = getattr(Image, "Resampling", Image)
 RS = _RESAMPLE
@@ -66,7 +67,7 @@ def col(c, default=WHITE):
             try:
                 return tuple(int(s[i:i + 2], 16) for i in (0, 2, 4))
             except ValueError as _exc:
-                logging.warning("[render.py:198] Exception tertangkap: %s", _exc)
+                logger.warning("[col] gagal menjalankan tuple(): %s", _exc)
                 pass
     return default
 
@@ -352,7 +353,7 @@ def make_easing(spec):
                 return make_bezier(*nums[:4]) if len(nums) >= 4 else None
             return EASINGS.get(_ease_key(spec))
     except (TypeError, ValueError) as _exc:
-        logging.warning("[render.py:483] Exception tertangkap: %s", _exc)
+        logger.warning("[make_easing] gagal menjalankan isinstance(): %s", _exc)
         return None
     return None
 

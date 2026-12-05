@@ -12,11 +12,12 @@ from typing import Any, Dict, List, Optional, Tuple
 import numpy as np
 
 from audio.audio_editor import apply_jl_cuts, get_scene_boundaries
+logger = logging.getLogger(__name__)
 try:
     from audio.voice_mastering import process_voice_stem
     _VOICE_MASTERING_OK = True
 except Exception as _exc:
-    logging.warning("[v4_sound_designer.py:17] Exception tertangkap: %s", _exc)
+    logger.warning("[module_init] gagal memuat modul opsional (audio.voice_mastering): %s", _exc)
     _VOICE_MASTERING_OK = False
 
 try:
@@ -27,7 +28,7 @@ try:
         normalize_to_lufs,
     )
 except Exception as _exc:
-    logging.warning("[v4_sound_designer.py:27] Exception tertangkap: %s", _exc)
+    logger.warning("[module_init] gagal memuat modul opsional (audio.foley_library, audio.broadcast_mixer): %s", _exc)
     SAMPLE_RATE = 48000
     BGM_ASSET_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "assets", "bgm")
     load_sfx_asset = None
@@ -85,7 +86,7 @@ def _make_foley(preset: str, dur: float, sr: int, seed: int) -> np.ndarray:
             if asset_buf is not None and len(asset_buf) > 0:
                 return asset_buf[:, :2].astype(np.float32)
         except Exception as _exc:
-            logging.warning("[v4_sound_designer.py:84] Exception tertangkap: %s", _exc)
+            logger.warning("[_make_foley] gagal memproses data JSON: %s", _exc)
             pass
     if synthesize_foley is not None:
         try:
@@ -94,7 +95,7 @@ def _make_foley(preset: str, dur: float, sr: int, seed: int) -> np.ndarray:
                 buf = np.stack([buf, buf], axis=-1)
             return buf[:, :2].astype(np.float32)
         except Exception as _exc:
-            logging.warning("[v4_sound_designer.py:92] Exception tertangkap: %s", _exc)
+            logger.warning("[_make_foley] gagal memproses audio: %s", _exc)
             pass
     return _fallback_foley(preset, dur, sr)
 
@@ -209,7 +210,7 @@ def build_master_audio(
             mix_vo_m = process_voice_stem(mix_vo, sr=sr)
             mix_vo = mix_vo_m
         except Exception as _exc:
-            logging.warning("[v4_sound_designer.py:206] Exception tertangkap: %s", _exc)
+            logger.warning("[build_master_audio] gagal menjalankan process_voice_stem(): %s", _exc)
             pass
 
     # Loop musik latar jika lebih pendek dari total durasi
@@ -268,7 +269,7 @@ def build_master_audio(
                 l_cut_sec=l_cut_sec,
             )
     except Exception as _exc:
-        logging.warning("[v4_sound_designer.py:264] Exception tertangkap: %s", _exc)
+        logger.warning("[build_master_audio] gagal menjalankan get_scene_boundaries(): %s", _exc)
         pass
 
     if normalize_to_lufs is not None:
@@ -321,7 +322,7 @@ def build_master_audio_with_stems(
         try:
             mix_vo = process_voice_stem(mix_vo, sr=sr)
         except Exception as _exc:
-            logging.warning("[v4_sound_designer.py:316] Exception tertangkap: %s", _exc)
+            logger.warning("[build_master_audio_with_stems] gagal menjalankan process_voice_stem(): %s", _exc)
             pass
 
     # BGM stem (looped)

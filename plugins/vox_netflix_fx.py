@@ -37,6 +37,7 @@ from render import (
     lerp,
     register_element,
 )
+logger = logging.getLogger(__name__)
 
 _FONT_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "assets", "fonts")
 _FONT_MAP = {
@@ -58,7 +59,7 @@ def _vx_font(kind: str, size: int):
             try:
                 return ImageFont.truetype(fpath, size)
             except Exception as _exc:
-                logging.warning("[plugins/vox_netflix_fx.py:59] Exception tertangkap: %s", _exc)
+                logger.warning("[_vx_font] gagal memuat font: %s", _exc)
                 pass
     fallback = "serif" if "serif" in kind else ("mono" if "mono" in kind else "sans_bold")
     return get_font(fallback, size)

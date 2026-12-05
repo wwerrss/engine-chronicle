@@ -1,5 +1,6 @@
 from __future__ import annotations
 import logging
+logger = logging.getLogger(__name__)
 # -*- coding: utf-8 -*-
 """
 audio/voice_mastering.py — Broadcast Voice Mastering Chain
@@ -42,7 +43,7 @@ def _biquad(x: np.ndarray, b_coef: tuple, a_coef: tuple) -> np.ndarray:
         a_arr = np.array([1.0, a1, a2], dtype=np.float64)
         return lfilter(b_arr, a_arr, x, axis=0).astype(np.float32)
     except Exception as _exc:
-        logging.warning("[audio/voice_mastering.py:43] Exception tertangkap: %s", _exc)
+        logger.warning("[_biquad] gagal memuat modul opsional (scipy.signal): %s", _exc)
         pass
 
     arr = np.asarray(x, dtype=np.float64)

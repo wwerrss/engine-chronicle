@@ -6,6 +6,7 @@ import re
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 from PIL import Image, ImageDraw, ImageFont
+logger = logging.getLogger(__name__)
 
 
 # ==============================================================================
@@ -99,7 +100,7 @@ def load_paired_font(role: str = "heading", size: int = 36, pairing_name: str = 
             try:
                 return ImageFont.truetype(path, max(10, int(size)))
             except Exception as _exc:
-                logging.warning("[graphics/typography_engine.py:100] Exception tertangkap: %s", _exc)
+                logger.warning("[load_paired_font] gagal memuat font: %s", _exc)
                 pass
     return ImageFont.load_default()
 

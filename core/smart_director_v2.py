@@ -26,6 +26,7 @@ import textwrap
 from dataclasses import dataclass, field, asdict
 from typing import Optional
 from enum import Enum
+logger = logging.getLogger(__name__)
 
 
 # ─── KONSTANTA ────────────────────────────────────────────────────────────────
@@ -619,7 +620,7 @@ class ScenePlanner:
             ):
                 return True
         except Exception as _exc:
-            logging.warning("[core/smart_director_v2.py:620] Exception tertangkap: %s", _exc)
+            logger.warning("[ScenePlanner._segment_has_geo] gagal memuat modul opsional (maps.geo_resolver): %s", _exc)
             pass
         return bool(re.search(
             r"\b(?:selat|terusan|laut|samudra|perbatasan|pulau|gunung|sungai)\s+[A-Z][a-z]{2,}",
@@ -649,7 +650,7 @@ class ScenePlanner:
                 if 0 < v < 1e9:
                     vals.append(v)
             except Exception as _exc:
-                logging.warning("[core/smart_director_v2.py:649] Exception tertangkap: %s", _exc)
+                logger.warning("[ScenePlanner._extract_numbers] gagal mengakses berkas/direktori: %s", _exc)
                 pass
         return vals
 
@@ -998,7 +999,7 @@ class LLMEnhancer:
             self.enabled = True
             print(f"[SmartDirector] LLM: Gemini {self.model} aktif ✓")
         except ImportError as _exc:
-            logging.warning("[core/smart_director_v2.py:997] Exception tertangkap: %s", _exc)
+            logger.warning("[LLMEnhancer._init_client] gagal menjalankan configure(): %s", _exc)
             print("[SmartDirector] LLM: google-generativeai tidak terinstall — mode heuristik")
 
     def enhance_scene_json(self, scenes: list[dict], transcript: str, genre: str) -> list[dict]:
@@ -1034,7 +1035,7 @@ class LLMEnhancer:
                 for i, s in enumerate(enhanced[:len(scenes)]):
                     scenes[i].update({k: v for k, v in s.items() if k in scenes[i]})
         except Exception as e:
-            logging.warning("[core/smart_director_v2.py:1032] Exception tertangkap: %s", e)
+            logger.warning("[LLMEnhancer.enhance_scene_json] gagal memproses data JSON: %s", e)
             print(f"[SmartDirector] LLM enhance gagal: {e} — menggunakan heuristik")
 
         return scenes

@@ -26,6 +26,7 @@ import zlib
 import imageio_ffmpeg
 import numpy as np
 from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont, ImageOps
+logger = logging.getLogger(__name__)
 
 _RESAMPLE = getattr(Image, "Resampling", Image)
 RS = _RESAMPLE
@@ -87,7 +88,7 @@ def prepare_scene_v3(data: dict, args=None) -> dict:
             data = apply_composition_preset(data, meta.get("preset"))
             meta = data.setdefault("meta", {})
     except Exception as _exc:
-        logging.warning("[render.py:3356] Exception tertangkap: %s", _exc)
+        logger.warning("[prepare_scene_v3] gagal memuat modul opsional (core.layout_engine): %s", _exc)
         adapt_scene_for_aspect = None
 
     # 2. Import file SRT otomatis jika meta.srt diberikan
@@ -119,7 +120,7 @@ def prepare_scene_v3(data: dict, args=None) -> dict:
                         s0, s1 = float(sc.get("start", 0.0)), float(sc.get("end", 0.0))
                         sc["visual_beats"] = [b for b in beats if s0 <= float(b["t"]) < s1]
     except Exception as _e_cap:
-        logging.warning("[render.py:3387] Exception tertangkap: %s", _e_cap)
+        logger.warning("[prepare_scene_v3] gagal memuat modul opsional (graphics.caption_engine): %s", _e_cap)
         print(f'[peringatan] prepare_scene_v3 error: {_e_cap}', file=sys.stderr)
 
     # 4. Adaptasi responsif 16:9 -> 9:16 jika diminta
@@ -321,7 +322,7 @@ def _build_ffmpeg_command(args, W: int, H: int, fps: float, audio: str | None, t
         ginfo = gpu_info()
         is_cuda = get_device() == "cuda"
     except Exception as _exc:
-        logging.warning("[cli.py:ffmpeg] Exception tertangkap: %s", _exc)
+        logger.warning("[_build_ffmpeg_command] gagal memuat modul opsional (core.gpu_accel): %s", _exc)
         ffmpeg, v_encoder = imageio_ffmpeg.get_ffmpeg_exe(), "libx264"
         ginfo = {"device": "cpu"}
         is_cuda = False
@@ -377,7 +378,7 @@ def _encode_video_frames(args, data: dict, cfg: dict, cmd: list[str], f0: int, f
         try:
             proc.stdin.write(b)
         except (BrokenPipeError, OSError) as _exc:
-            logging.warning("[cli.py:pipe] Exception tertangkap: %s", _exc)
+            logger.warning("[_encode_video_frames.write] gagal menjalankan write(): %s", _exc)
             errlog.seek(0)
             raise SystemExit("ffmpeg berhenti:\n" + errlog.read().decode("utf-8", "ignore")[-1500:])
 
@@ -437,7 +438,7 @@ def _encode_video_frames(args, data: dict, cfg: dict, cmd: list[str], f0: int, f
         try:
             proc.kill()
         except Exception as _kill_exc:
-            logging.warning("[cli.py:kill] Exception tertangkap: %s", _kill_exc)
+            logger.warning("[_encode_video_frames] gagal menjalankan/menghentikan subproses: %s", _kill_exc)
         raise SystemExit(130)
     finally:
         if pool is not None:

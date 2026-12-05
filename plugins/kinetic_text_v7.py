@@ -1,5 +1,6 @@
 from __future__ import annotations
 import logging
+logger = logging.getLogger(__name__)
 # -*- coding: utf-8 -*-
 """
 plugins/kinetic_text_v7.py — Word-Level Kinetic Subtitles & Ink/Matte Reveal
@@ -96,7 +97,7 @@ def _kt_font(kind: str, size: int) -> ImageFont.FreeTypeFont:
             try:
                 return ImageFont.truetype(fp, size)
             except Exception as _exc:
-                logging.warning("[plugins/kinetic_text_v7.py:97] Exception tertangkap: %s", _exc)
+                logger.warning("[_kt_font] gagal memuat font: %s", _exc)
                 pass
     return get_font("sans_bold", size)
 

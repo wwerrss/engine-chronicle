@@ -16,13 +16,14 @@ from typing import Optional, Tuple
 
 import numpy as np
 from PIL import Image
+logger = logging.getLogger(__name__)
 
 try:
     import torch
     import torch.nn.functional as F
     _TORCH_OK = True
 except Exception as _exc:
-    logging.warning("[core/gpu_accel.py:23] Exception tertangkap: %s", _exc)
+    logger.warning("[module_init] gagal memuat modul opsional (torch, torch.nn.functional): %s", _exc)
     torch = None  # type: ignore
     F = None      # type: ignore
     _TORCH_OK = False
@@ -57,7 +58,7 @@ def _ffmpeg_has_encoder(ffmpeg_bin: str, encoder: str) -> bool:
         )
         return encoder in out
     except Exception as _exc:
-        logging.warning("[core/gpu_accel.py:57] Exception tertangkap: %s", _exc)
+        logger.warning("[_ffmpeg_has_encoder] gagal menjalankan/menghentikan subproses: %s", _exc)
         return False
 
 
@@ -72,7 +73,7 @@ def resolve_ffmpeg_and_encoder(requested: str = "auto") -> Tuple[str, str]:
         import imageio_ffmpeg
         img_ffmpeg = imageio_ffmpeg.get_ffmpeg_exe()
     except Exception as _exc:
-        logging.warning("[core/gpu_accel.py:71] Exception tertangkap: %s", _exc)
+        logger.warning("[resolve_ffmpeg_and_encoder] gagal memuat modul opsional (imageio_ffmpeg): %s", _exc)
         pass
 
     candidates = [c for c in (sys_ffmpeg, img_ffmpeg) if c]

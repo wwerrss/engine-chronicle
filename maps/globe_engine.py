@@ -18,6 +18,7 @@ from maps.projection_engine import (
     unit_xyz_to_lonlat,
     wrap_lon,
 )
+logger = logging.getLogger(__name__)
 
 
 # ==============================================================================
@@ -395,7 +396,7 @@ def _cinema_globe_init(self, *args, **kwargs):
     try:
         _orig_globe_init(self, *args, **kwargs)
     except Exception as _exc:
-        logging.warning("[maps/globe_engine.py:396] Exception tertangkap: %s", _exc)
+        logger.warning("[_cinema_globe_init] gagal menjalankan _orig_globe_init(): %s", _exc)
         self.theme = theme
     self._cinema = _CinemaGlobeRenderer(
         theme=str(theme or _DEFAULT_DOC_THEME),

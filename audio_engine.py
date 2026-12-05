@@ -24,6 +24,7 @@ from typing import Any
 
 import imageio_ffmpeg
 import numpy as np
+logger = logging.getLogger(__name__)
 
 
 SR = 44100  # Sample rate standar (Hz)
@@ -150,7 +151,7 @@ def _extract_x(it: dict) -> float:
         try:
             return max(0.0, min(1.0, float(pos[0])))
         except (TypeError, ValueError) as _exc:
-            logging.warning("[audio_engine.py:151] Exception tertangkap: %s", _exc)
+            logger.warning("[_extract_x] gagal menjalankan max(): %s", _exc)
             pass
     if isinstance(pos, str):
         p = pos.strip().lower()

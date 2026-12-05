@@ -24,6 +24,7 @@ import re
 from typing import Any, Dict, List, Optional, Tuple
 
 from maps.geo_resolver import GeoResult, resolve, resolve_script
+logger = logging.getLogger(__name__)
 
 # ---------------------------------------------------------------------------
 # Konstanta Klasifikasi
@@ -168,7 +169,7 @@ def _build_stat_elements(
             val = float(n.replace(",", "."))
             break
         except ValueError as _exc:
-            logging.warning("[smart_auto_director.py:169] Exception tertangkap: %s", _exc)
+            logger.warning("[_build_stat_elements] gagal mengakses berkas/direktori: %s", _exc)
             continue
 
     # Pilih elemen berdasarkan ada/tidaknya "%" atau perbandingan
@@ -468,7 +469,7 @@ def build_smart_scene(
         accent = preset.get("accent", "#FFD600")
         accent_alt = preset.get("accent_alt", "#EF4444")
     except Exception as _exc:
-        logging.warning("[smart_auto_director.py:468] Exception tertangkap: %s", _exc)
+        logger.warning("[build_smart_scene] gagal memuat modul opsional (v4_presets): %s", _exc)
         accent = "#FFD600"
         accent_alt = "#EF4444"
         preset = {}
@@ -590,7 +591,7 @@ def build_smart_scene(
         from v4_presets import apply_style_preset
         doc = apply_style_preset(doc, style=style)
     except Exception as _exc:
-        logging.warning("[smart_auto_director.py:589] Exception tertangkap: %s", _exc)
+        logger.warning("[build_smart_scene] gagal memuat modul opsional (v4_presets): %s", _exc)
         pass
 
     if save_to_project or project_id:
@@ -604,7 +605,7 @@ def build_smart_scene(
                 save_project(pid, doc)
             doc.setdefault("meta", {})["project_id"] = pid
         except Exception as _exc:
-            logging.warning("[smart_auto_director.py:602] Exception tertangkap: %s", _exc)
+            logger.warning("[build_smart_scene] gagal memuat modul opsional (core.project_manager): %s", _exc)
             pass
 
     return doc

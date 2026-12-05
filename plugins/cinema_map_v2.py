@@ -11,6 +11,7 @@ import sys, os, io, math, time, hashlib, struct, zlib, threading, functools
 import numpy as np
 # [PATCHED_SAFE_GAUSSIAN_BLUR]
 from scipy.ndimage import gaussian_filter as _scipy_gaussian_filter
+logger = logging.getLogger(__name__)
 
 def _safe_blur_array(img_or_arr, radius: float) -> np.ndarray:
     arr = np.asarray(img_or_arr, dtype=np.float32)
@@ -25,7 +26,7 @@ from pathlib import Path
 try:
     from PIL import Image, ImageFilter, ImageDraw, ImageFont, ImageEnhance
 except ImportError as _exc:
-    logging.warning("[plugins/cinema_map_v2.py:26] Exception tertangkap: %s", _exc)
+    logger.warning("[module_init] gagal memuat modul opsional (PIL): %s", _exc)
     raise ImportError("pillow required")
 
 try:
@@ -34,7 +35,7 @@ try:
     HAS_TORCH = torch.cuda.is_available()
     DEVICE = torch.device("cuda") if HAS_TORCH else torch.device("cpu")
 except ImportError as _exc:
-    logging.warning("[plugins/cinema_map_v2.py:34] Exception tertangkap: %s", _exc)
+    logger.warning("[module_init] gagal memuat modul opsional (torch, torch.nn.functional): %s", _exc)
     HAS_TORCH = False
     DEVICE = None
 
@@ -219,7 +220,7 @@ def _fetch_dem_tile(tx, ty, zoom):
             dem=(arr[:,:,0]*256+arr[:,:,1]+arr[:,:,2]/256)-32768
             np.save(str(path),dem); return dem
         except Exception as _exc:
-            logging.warning("[plugins/cinema_map_v2.py:218] Exception tertangkap: %s", _exc)
+            logger.warning("[_fetch_dem_tile] gagal mengunduh/mengambil data jaringan: %s", _exc)
             continue
     return _make_procedural_dem(tx,ty,zoom)
 
@@ -551,7 +552,7 @@ def _render_terrain_9d(dem, W, H, cx_lon, cy_lat, sun_az=315.0, sun_alt=20.0, ti
                 rgb[:,:,ch] = np.where(ocean_mask, rgb[:,:,ch],
                                        rgb[:,:,ch]*0.65 + tex[:,:,ch]*0.35)
         except Exception as _exc:
-            logging.warning("[plugins/cinema_map_v2.py:548] Exception tertangkap: %s", _exc)
+            logger.warning("[_render_terrain_9d] gagal mengakses berkas/direktori: %s", _exc)
             pass
 
     # ── 4. Multi-layer AO (do BEFORE hillshade to get base depth) ────────
@@ -716,7 +717,7 @@ def _draw_labels(draw, cx_lon, cy_lat, span_deg, W, H):
     def _place(text, px, py, font, col, shd):
         try:    bbox=draw.textbbox((px,py),text,font=font,anchor="mm")
         except Exception as _exc:
-            logging.warning("[plugins/cinema_map_v2.py:711] Exception tertangkap: %s", _exc)
+            logger.warning("[_draw_labels._place] gagal menjalankan textbbox(): %s", _exc)
             w=len(text)*6; bbox=(px-w//2,py-7,px+w//2,py+7)
         for ob in placed:
             if not(bbox[2]<ob[0] or bbox[0]>ob[2] or bbox[3]<ob[1] or bbox[1]>ob[3]): return
@@ -727,7 +728,7 @@ def _draw_labels(draw, cx_lon, cy_lat, span_deg, W, H):
         from render import get_font
         fs=get_font("sans",10); fm=get_font("sans",12); fl=get_font("sans",15)
     except Exception as _exc:
-        logging.warning("[plugins/cinema_map_v2.py:720] Exception tertangkap: %s", _exc)
+        logger.warning("[_draw_labels] gagal memuat modul opsional (render): %s", _exc)
         fs=fm=fl=None
     for (name,lon,lat,size) in COUNTRY_LABELS:
         if lon<lon0-2 or lon>lon1+2 or lat<lat0-2 or lat>lat1+2: continue
@@ -839,7 +840,7 @@ def _handle_cinema_map(R, ctx, it):
     try:
         from render import get_t, get_until, env, make_easing, clamp01
     except Exception as _exc:
-        logging.warning("[plugins/cinema_map_v2.py:830] Exception tertangkap: %s", _exc)
+        logger.warning("[_handle_cinema_map] gagal memuat modul opsional (render): %s", _exc)
         get_t=lambda i,d: i.get("t",d); get_until=lambda i,d: i.get("until",d)
         env=lambda t,t0,u,fi,fo: min(1.0,(t-t0)/max(0.001,fi)) if t<t0+fi else (1.0 if t<u-fo else max(0.0,1.0-(t-(u-fo))/max(0.001,fo)))
         def make_easing(n):
@@ -859,7 +860,7 @@ def _handle_cinema_map(R, ctx, it):
             cy_lat=math.degrees(2*math.atan(math.exp(ctx.cam.cy))-math.pi/2)
             span_deg=ctx.cam.span
         except Exception as _exc:
-            logging.warning("[plugins/cinema_map_v2.py:849] Exception tertangkap: %s", _exc)
+            logger.warning("[_handle_cinema_map] gagal menjalankan degrees(): %s", _exc)
             cx_lon,cy_lat,span_deg=0.0,20.0,60.0
         tilt_deg=0.0
     else:

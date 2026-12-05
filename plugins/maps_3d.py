@@ -19,13 +19,14 @@ from maps.geodata_manager import (
 )
 from maps.route_engine import GeoRoute, render_routes
 from maps.cinema_globe import render_3d_tilted_routes, render_3d_weather_clouds
+logger = logging.getLogger(__name__)
 
 
 try:
     from core.project_manager import BoundedLRUCache as _BoundedLRUCache
     _GLOBE_RENDERERS: Any = _BoundedLRUCache(maxsize=16)  # maks 16 tema globe
 except Exception as _exc:
-    logging.warning("[plugins/maps_3d.py:26] Exception tertangkap: %s", _exc)
+    logger.warning("[module_init] gagal memuat modul opsional (core.project_manager): %s", _exc)
     _GLOBE_RENDERERS: Dict[str, GlobeRenderer] = {}
 
 

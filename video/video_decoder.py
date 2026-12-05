@@ -11,12 +11,13 @@ from typing import Dict, Optional, Tuple
 
 import numpy as np
 from PIL import Image
+logger = logging.getLogger(__name__)
 
 try:
     import av
     HAS_PYAV = True
 except Exception as _exc:
-    logging.warning("[video/video_decoder.py:17] Exception tertangkap: %s", _exc)
+    logger.warning("[module_init] gagal memuat modul opsional (av): %s", _exc)
     av = None
     HAS_PYAV = False
 
@@ -204,7 +205,7 @@ class PersistentVideoStream:
             self.cache.put(self.current_frame_idx, img)
             return img
         except StopIteration as _exc:
-            logging.warning("[video/video_decoder.py:204] Exception tertangkap: %s", _exc)
+            logger.warning("[PersistentVideoStream._read_next_pyav] gagal menjalankan next(): %s", _exc)
             self._eof_reached = True
             return None
 
@@ -235,7 +236,7 @@ class PersistentVideoStream:
             if self.duration > 0:
                 self.total_frames = max(1, int(round(self.duration * self.fps)))
         except Exception as _exc:
-            logging.warning("[video/video_decoder.py:234] Exception tertangkap: %s", _exc)
+            logger.warning("[PersistentVideoStream._probe_ffmpeg_meta] gagal menjalankan/menghentikan subproses: %s", _exc)
             pass
 
     def _open_ffmpeg_pipe(self, start_sec: float = 0.0) -> None:
@@ -248,7 +249,7 @@ class PersistentVideoStream:
                 import imageio_ffmpeg
                 ffmpeg_bin = imageio_ffmpeg.get_ffmpeg_exe()
             except Exception as _exc:
-                logging.warning("[video/video_decoder.py:246] Exception tertangkap: %s", _exc)
+                logger.warning("[PersistentVideoStream._open_ffmpeg_pipe] gagal memuat modul opsional (imageio_ffmpeg): %s", _exc)
                 ffmpeg_bin = "ffmpeg"
         cmd = [ffmpeg_bin, "-hide_banner", "-loglevel", "error"]
         if start_sec > 0.0:
@@ -374,7 +375,7 @@ class PersistentVideoStream:
             try:
                 self._container.close()
             except Exception as _exc:
-                logging.warning("[video/video_decoder.py:371] Exception tertangkap: %s", _exc)
+                logger.warning("[PersistentVideoStream._close_backend] gagal menjalankan close(): %s", _exc)
                 pass
             self._container = None
             self._stream = None
@@ -387,11 +388,11 @@ class PersistentVideoStream:
                 self._proc.terminate()
                 self._proc.wait(timeout=1.0)
             except Exception as _exc:
-                logging.warning("[video/video_decoder.py:383] Exception tertangkap: %s", _exc)
+                logger.warning("[PersistentVideoStream._close_backend] gagal menjalankan/menghentikan subproses: %s", _exc)
                 try:
                     self._proc.kill()
                 except Exception as _exc:
-                    logging.warning("[video/video_decoder.py:386] Exception tertangkap: %s", _exc)
+                    logger.warning("[PersistentVideoStream._close_backend] gagal menjalankan/menghentikan subproses: %s", _exc)
                     pass
             self._proc = None
 

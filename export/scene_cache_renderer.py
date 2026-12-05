@@ -20,17 +20,18 @@ import sys
 import tempfile
 import time
 from typing import Any, Dict, List, Optional
+logger = logging.getLogger(__name__)
 
 try:
     from core.project_manager import get_paths as _pm_get_paths
 except Exception as _exc:
-    logging.warning("[export/scene_cache_renderer.py:25] Exception tertangkap: %s", _exc)
+    logger.warning("[module_init] gagal memuat modul opsional (core.project_manager): %s", _exc)
     _pm_get_paths = None
 
 try:
     from maps.earth_assets import resolve_geojson_path as _resolve_geojson_path
 except Exception as _exc:
-    logging.warning("[export/scene_cache_renderer.py:30] Exception tertangkap: %s", _exc)
+    logger.warning("[module_init] gagal memuat modul opsional (maps.earth_assets): %s", _exc)
     _resolve_geojson_path = None
 
 

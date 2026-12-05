@@ -18,6 +18,7 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 from render import register_element, get_font
+logger = logging.getLogger(__name__)
 
 
 # ─── UTILITAS INTERNAL ────────────────────────────────────────────────────────
@@ -58,7 +59,7 @@ def _parse_color(color: str, default=(255, 68, 68)):
         c = color.lstrip("#")
         return int(c[0:2], 16), int(c[2:4], 16), int(c[4:6], 16)
     except Exception as _exc:
-        logging.warning("[plugins/cinema_postfx.py:59] Exception tertangkap: %s", _exc)
+        logger.warning("[_parse_color] gagal menjalankan lstrip(): %s", _exc)
         return default
 
 

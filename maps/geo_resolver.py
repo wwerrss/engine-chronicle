@@ -26,6 +26,7 @@ import urllib.request
 from dataclasses import dataclass, field
 from functools import lru_cache
 from typing import Any, Dict, List, Optional, Tuple
+logger = logging.getLogger(__name__)
 
 # ---------------------------------------------------------------------------
 # Konstanta & Tipe
@@ -274,7 +275,7 @@ def _find_geojson_path() -> Optional[str]:
         if os.path.isfile(p):
             return p
     except Exception as _exc:
-        logging.warning("[maps/geo_resolver.py:275] Exception tertangkap: %s", _exc)
+        logger.warning("[_find_geojson_path] gagal memuat modul opsional (maps.earth_assets): %s", _exc)
         pass
     return None
 
@@ -338,7 +339,7 @@ def _load_geojson_index() -> List[Dict[str, Any]]:
                 "label": f"{name.upper()} // {iso}",
             })
     except Exception as _exc:
-        logging.warning("[maps/geo_resolver.py:338] Exception tertangkap: %s", _exc)
+        logger.warning("[_load_geojson_index] gagal memproses data JSON: %s", _exc)
         pass
     return index
 
@@ -648,7 +649,7 @@ def _load_persistent_geo_cache() -> Dict[str, Dict[str, Any]]:
             data = json.load(f)
         return data if isinstance(data, dict) else {}
     except Exception as _exc:
-        logging.warning("[maps/geo_resolver.py:647] Exception tertangkap: %s", _exc)
+        logger.warning("[_load_persistent_geo_cache] gagal memproses data JSON: %s", _exc)
         return {}
 
 
@@ -658,7 +659,7 @@ def _save_persistent_geo_cache(cache_data: Dict[str, Dict[str, Any]]) -> None:
         with open(_GEO_CACHE_FILE, "w", encoding="utf-8") as f:
             json.dump(cache_data, f, indent=2, ensure_ascii=False)
     except Exception as _exc:
-        logging.warning("[maps/geo_resolver.py:656] Exception tertangkap: %s", _exc)
+        logger.warning("[_save_persistent_geo_cache] gagal memproses data JSON: %s", _exc)
         pass
 
 
@@ -713,7 +714,7 @@ def geocode_with_cache(query: str, allow_network: bool = True, timeout: float = 
         _save_persistent_geo_cache(disk_cache)
         return GeoResult(lon=lon, lat=lat, span_deg=span, iso_a3="", label=label, kind="landmark", source="nominatim", confidence=0.85)
     except Exception as _exc:
-        logging.warning("[maps/geo_resolver.py:710] Exception tertangkap: %s", _exc)
+        logger.warning("[geocode_with_cache] gagal mengunduh/mengambil data jaringan: %s", _exc)
         return None
 
 

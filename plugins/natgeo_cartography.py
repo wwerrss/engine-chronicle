@@ -25,6 +25,7 @@ import urllib.request
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 import numpy as np
+logger = logging.getLogger(__name__)
 
 
 def _composite_layer(canvas, layer, dest=(0, 0)):
@@ -45,12 +46,12 @@ def _safe_font(R, style: str, size: int):
         from render import get_font
         return get_font(style, max(8, int(size)))
     except Exception as _exc:
-        logging.warning("[plugins/natgeo_cartography.py:46] Exception tertangkap: %s", _exc)
+        logger.warning("[_safe_font] gagal memuat modul opsional (render): %s", _exc)
         try:
             from render import get_font
             return get_font("sans", max(8, int(size)))
         except Exception as _exc:
-            logging.warning("[plugins/natgeo_cartography.py:50] Exception tertangkap: %s", _exc)
+            logger.warning("[_safe_font] gagal memuat modul opsional (render): %s", _exc)
             return ImageFont.load_default()
 
 from PIL import Image, ImageDraw, ImageFilter
@@ -58,7 +59,7 @@ from PIL import Image, ImageDraw, ImageFilter
 try:
     from render import register_element
 except ImportError as _exc:
-    logging.warning("[plugins/natgeo_cartography.py:57] Exception tertangkap: %s", _exc)
+    logger.warning("[module_init] gagal memuat modul opsional (render): %s", _exc)
     import __main__
     register_element = getattr(__main__, "register_element")
 
@@ -924,7 +925,7 @@ def _load_extra_lines(src: str, default_url: Optional[str] = None) -> List[List[
             try:
                 urllib.request.urlretrieve(default_url, path)
             except Exception as _exc:
-                logging.warning("[plugins/natgeo_cartography.py:922] Exception tertangkap: %s", _exc)
+                logger.warning("[_load_extra_lines] gagal mengunduh/mengambil data jaringan: %s", _exc)
                 _EXTRA_VECTOR_CACHE[src] = []
                 return []
 

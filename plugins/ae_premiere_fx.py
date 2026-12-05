@@ -28,6 +28,7 @@ from render import (
     get_until,
     register_element,
 )
+logger = logging.getLogger(__name__)
 
 
 def _apply_canvas_array(canvas: Image.Image, arr: np.ndarray) -> None:
@@ -172,7 +173,7 @@ def draw_lumetri_grade(R, ctx, it):
             )
             ctx.canvas.paste(graded_img, (0, 0))
         except Exception as _exc:
-            logging.warning("[plugins/ae_premiere_fx.py:173] Exception tertangkap: %s", _exc)
+            logger.warning("[draw_lumetri_grade] gagal memuat modul opsional (compositing.color_engine): %s", _exc)
             pass
 
 

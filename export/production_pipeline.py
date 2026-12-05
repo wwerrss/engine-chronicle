@@ -11,6 +11,7 @@ from typing import Any, Dict, List, Sequence, Tuple
 
 from audio_engine import render_broadcast_audio_track
 from export.storyboard_generator import render_storyboard_sheet
+logger = logging.getLogger(__name__)
 
 FORMAT_DIMENSIONS: Dict[str, Tuple[int, int]] = {
     "16:9": (1920, 1080),
@@ -36,7 +37,7 @@ def adapt_scene_format(scene_data: Dict[str, Any], aspect: str = "16:9") -> Dict
             if isinstance(res, dict):
                 cloned = res
     except Exception as _exc:
-        logging.warning("[export/production_pipeline.py:37] Exception tertangkap: %s", _exc)
+        logger.warning("[adapt_scene_format] gagal memuat modul opsional (core.layout_engine): %s", _exc)
         pass
 
     meta = cloned.setdefault("meta", {})

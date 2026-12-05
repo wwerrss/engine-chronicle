@@ -37,6 +37,7 @@ import shutil
 import time
 from dataclasses import dataclass, field
 from typing import Any, Dict, List, Optional
+logger = logging.getLogger(__name__)
 
 # Direktori root untuk semua proyek (relatif terhadap root engine)
 _ENGINE_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -289,7 +290,7 @@ def save_project(
             with open(paths.meta_json, "w", encoding="utf-8") as f:
                 json.dump(meta_dict, f, indent=2, ensure_ascii=False)
         except Exception as _exc:
-            logging.warning("[core/project_manager.py:290] Exception tertangkap: %s", _exc)
+            logger.warning("[save_project] gagal memproses data JSON: %s", _exc)
             pass
 
     return paths.scene_json
@@ -304,7 +305,7 @@ def get_project_meta(project_id: str) -> Optional[ProjectMeta]:
         with open(paths.meta_json, "r", encoding="utf-8") as f:
             return ProjectMeta.from_dict(json.load(f))
     except Exception as _exc:
-        logging.warning("[core/project_manager.py:304] Exception tertangkap: %s", _exc)
+        logger.warning("[get_project_meta] gagal memproses data JSON: %s", _exc)
         return None
 
 
@@ -419,7 +420,7 @@ def prune_cache(
                     removed += 1
                     entries.remove(e)
                 except OSError as _exc:
-                    logging.warning("[core/project_manager.py:418] Exception tertangkap: %s", _exc)
+                    logger.warning("[prune_cache] gagal mengakses berkas/direktori: %s", _exc)
                     pass
 
     # Hapus LRU jika total ukuran melebihi batas
@@ -437,7 +438,7 @@ def prune_cache(
                 total_bytes -= e["size"]
                 removed += 1
             except OSError as _exc:
-                logging.warning("[core/project_manager.py:435] Exception tertangkap: %s", _exc)
+                logger.warning("[prune_cache] gagal mengakses berkas/direktori: %s", _exc)
                 pass
 
     return removed

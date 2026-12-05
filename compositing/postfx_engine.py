@@ -9,6 +9,7 @@ import numpy as np
 from PIL import Image, ImageFilter
 
 from compositing.color_engine import apply_color_grade, linear_to_srgb, srgb_to_linear
+logger = logging.getLogger(__name__)
 
 _TEXTURES_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "assets", "textures")
 _TEXTURE_CACHE: Dict[Tuple[str, int, int], np.ndarray] = {}
@@ -32,7 +33,7 @@ def _load_texture_overlay(name: str, w: int, h: int) -> Optional[np.ndarray]:
         _TEXTURE_CACHE[key] = arr
         return arr
     except Exception as _exc:
-        logging.warning("[compositing/postfx_engine.py:33] Exception tertangkap: %s", _exc)
+        logger.warning("[_load_texture_overlay] gagal mengakses berkas/direktori: %s", _exc)
         return None
 
 

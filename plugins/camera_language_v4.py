@@ -13,6 +13,7 @@ import math
 import os
 from typing import Any, Dict, Optional, Tuple
 import numpy as np
+logger = logging.getLogger(__name__)
 
 
 def _composite_layer(canvas, layer, dest=(0, 0)):
@@ -33,12 +34,12 @@ def _safe_font(R, style: str, size: int):
         from render import get_font
         return get_font(style, max(8, int(size)))
     except Exception as _exc:
-        logging.warning("[plugins/camera_language_v4.py:34] Exception tertangkap: %s", _exc)
+        logger.warning("[_safe_font] gagal memuat modul opsional (render): %s", _exc)
         try:
             from render import get_font
             return get_font("sans", max(8, int(size)))
         except Exception as _exc:
-            logging.warning("[plugins/camera_language_v4.py:38] Exception tertangkap: %s", _exc)
+            logger.warning("[_safe_font] gagal memuat modul opsional (render): %s", _exc)
             return ImageFont.load_default()
 
 from PIL import Image, ImageDraw, ImageFilter
@@ -46,7 +47,7 @@ from PIL import Image, ImageDraw, ImageFilter
 try:
     from render import register_element
 except ImportError as _exc:
-    logging.warning("[plugins/camera_language_v4.py:45] Exception tertangkap: %s", _exc)
+    logger.warning("[module_init] gagal memuat modul opsional (render): %s", _exc)
     import __main__
     register_element = getattr(__main__, "register_element")
 

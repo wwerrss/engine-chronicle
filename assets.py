@@ -26,6 +26,7 @@ import zlib
 import imageio_ffmpeg
 import numpy as np
 from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont, ImageOps
+logger = logging.getLogger(__name__)
 
 _RESAMPLE = getattr(Image, "Resampling", Image)
 RS = _RESAMPLE
@@ -94,7 +95,7 @@ def font_path(kind):
             ImageFont.truetype(p, 12)
             return p
         except Exception as _exc:
-            logging.warning("[render.py:590] Exception tertangkap: %s", _exc)
+            logger.warning("[font_path] gagal memuat font: %s", _exc)
             continue
     return None
 
@@ -201,7 +202,7 @@ class AssetManager:
             try:
                 f = ImageFont.load_default(size)
             except TypeError as _exc:
-                logging.warning("[render.py:696] Exception tertangkap: %s", _exc)
+                logger.warning("[AssetManager.font] gagal memproses data JSON: %s", _exc)
                 f = ImageFont.load_default()
         self._fonts[key] = f
         while len(self._fonts) > self.max_fonts:
@@ -217,7 +218,7 @@ class AssetManager:
         try:
             mt = os.path.getmtime(ap)
         except OSError as _exc:
-            logging.warning("[render.py:711] Exception tertangkap: %s", _exc)
+            logger.warning("[AssetManager.image] gagal menjalankan getmtime(): %s", _exc)
             raise FileNotFoundError(f"gambar tidak ditemukan: {path}")
 
         def build():
@@ -236,7 +237,7 @@ class AssetManager:
                 self.image(p, mode)
                 n += 1
             except Exception as ex:  # noqa: BLE001
-                logging.warning("[render.py:729] Exception tertangkap: %s", ex)
+                logger.warning("[AssetManager.preload] gagal menjalankan image(): %s", ex)
                 print(f"[peringatan] preload gagal: {p} ({ex})", flush=True)
         return n
 
@@ -341,7 +342,7 @@ def ensure_geojson(path):
             print(f"[data] tersimpan: {path} ({len(blob) / 1e6:.1f} MB)", flush=True)
             return path
         except Exception as ex:  # noqa: BLE001
-            logging.warning("[render.py:3282] Exception tertangkap: %s", ex)
+            logger.warning("[ensure_geojson] gagal mengunduh/mengambil data jaringan: %s", ex)
             last = ex
             print(f"[data] gagal ({ex}); mencoba sumber lain...", flush=True)
     raise SystemExit(f"Tidak bisa mengunduh {GEOJSON_NAME}: {last}\n"

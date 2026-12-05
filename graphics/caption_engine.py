@@ -9,6 +9,7 @@ from typing import Any, Dict, List, Optional, Union
 import numpy as np
 
 from graphics.typography_engine import compute_word_timings
+logger = logging.getLogger(__name__)
 
 
 # ==============================================================================
@@ -253,7 +254,7 @@ def detect_narration_beats(
             n_frames = wf.getnframes()
             raw_bytes = wf.readframes(n_frames)
     except Exception as _exc:
-        logging.warning("[graphics/caption_engine.py:254] Exception tertangkap: %s", _exc)
+        logger.warning("[detect_narration_beats] gagal mengakses berkas/direktori: %s", _exc)
         return []
 
     if sampwidth == 2:

@@ -8,6 +8,7 @@ from typing import Any, Dict, List, Optional, Tuple
 
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
+logger = logging.getLogger(__name__)
 
 ASSET_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "assets", "earth")
 
@@ -38,7 +39,7 @@ try:
     from core.project_manager import BoundedLRUCache as _BoundedLRUCache
     _CACHE: Any = _BoundedLRUCache(maxsize=32)  # maks 32 entri cache tekstur
 except Exception as _exc:
-    logging.warning("[maps/earth_assets.py:39] Exception tertangkap: %s", _exc)
+    logger.warning("[module_init] gagal memuat modul opsional (core.project_manager): %s", _exc)
     _CACHE: Dict[str, Any] = {}
 
 
@@ -63,7 +64,7 @@ def ensure_earth_assets(asset_dir: str = ASSET_DIR, timeout: int = 20) -> Dict[s
                     ok = True
                     break
             except Exception as _exc:
-                logging.warning("[maps/earth_assets.py:63] Exception tertangkap: %s", _exc)
+                logger.warning("[ensure_earth_assets] gagal mengunduh/mengambil data jaringan: %s", _exc)
                 continue
         paths[fname] = fpath if ok else None
     return paths
@@ -128,7 +129,7 @@ def load_world_countries(asset_dir: str = ASSET_DIR) -> List[Dict[str, Any]]:
                 if rings:
                     countries.append({"name": name, "iso": iso, "rings": rings})
         except Exception as _exc:
-            logging.warning("[maps/earth_assets.py:127] Exception tertangkap: %s", _exc)
+            logger.warning("[load_world_countries] gagal memproses data JSON: %s", _exc)
             pass
     _CACHE["countries"] = countries
     return countries

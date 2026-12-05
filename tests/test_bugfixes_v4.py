@@ -3,10 +3,11 @@ import logging
 import os
 import unittest
 import numpy as np
+logger = logging.getLogger(__name__)
 try:
     from shapely.geometry import LineString
 except ImportError as _exc:
-    logging.warning("[tests/test_bugfixes_v4.py:7] Exception tertangkap: %s", _exc)
+    logger.warning("[module_init] gagal memuat modul opsional (shapely.geometry): %s", _exc)
     LineString = None
 
 from render import Renderer, ELEMENT_REGISTRY

@@ -35,6 +35,7 @@ from render import (
     lerp,
     register_element,
 )
+logger = logging.getLogger(__name__)
 
 _ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 _PROPS_DIR = os.path.join(_ROOT, "assets", "props")
@@ -49,7 +50,7 @@ def _load_prop(name: str) -> Optional[Image.Image]:
         try:
             return Image.open(p).convert("RGBA")
         except Exception as _exc:
-            logging.warning("[plugins/tactile_desk_fx.py:50] Exception tertangkap: %s", _exc)
+            logger.warning("[_load_prop] gagal mengakses berkas/direktori: %s", _exc)
             return None
     return None
 
@@ -61,7 +62,7 @@ def _load_tex(name: str) -> Optional[Image.Image]:
         try:
             return Image.open(p).convert("RGBA")
         except Exception as _exc:
-            logging.warning("[plugins/tactile_desk_fx.py:61] Exception tertangkap: %s", _exc)
+            logger.warning("[_load_tex] gagal mengakses berkas/direktori: %s", _exc)
             return None
     return None
 
@@ -73,7 +74,7 @@ def _load_serif_font(size: int, italic: bool = False):
         try:
             return ImageFont.truetype(fpath, max(10, int(size)))
         except Exception as _exc:
-            logging.warning("[plugins/tactile_desk_fx.py:72] Exception tertangkap: %s", _exc)
+            logger.warning("[_load_serif_font] gagal memuat font: %s", _exc)
             pass
     return get_font("serif_italic" if italic else "serif_bold", max(10, int(size)))
 

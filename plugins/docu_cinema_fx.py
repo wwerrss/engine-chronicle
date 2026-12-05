@@ -27,6 +27,7 @@ from render import (
     get_until,
     register_element,
 )
+logger = logging.getLogger(__name__)
 
 _FONT_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "assets", "fonts")
 
@@ -40,7 +41,7 @@ def _cin_font(kind: str, size: int):
         try:
             return ImageFont.truetype(fpath, size)
         except Exception as _exc:
-            logging.warning("[plugins/docu_cinema_fx.py:41] Exception tertangkap: %s", _exc)
+            logger.warning("[_cin_font] gagal memuat font: %s", _exc)
             pass
     return get_font("mono" if kind == "mono" else "sans_bold", size)
 

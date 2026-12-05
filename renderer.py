@@ -26,6 +26,7 @@ import zlib
 import imageio_ffmpeg
 import numpy as np
 from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont, ImageOps
+logger = logging.getLogger(__name__)
 
 _RESAMPLE = getattr(Image, "Resampling", Image)
 RS = _RESAMPLE
@@ -173,7 +174,7 @@ try:
     register_blend("colordodge", "color_dodge")(_wrap_ext_blend(_ext_colordodge))
     register_blend("colorburn", "color_burn")(_wrap_ext_blend(_ext_colorburn))
 except Exception as _exc:
-    logging.warning("[render.py:963] Exception tertangkap: %s", _exc)
+    logger.warning("[module_init] gagal menjalankan register_blend(): %s", _exc)
     pass
 
 
@@ -367,7 +368,7 @@ class World:
                 from maps.earth_assets import resolve_geojson_path
                 path = resolve_geojson_path(path)
             except Exception as _exc:
-                logging.warning("[render.py:1156] Exception tertangkap: %s", _exc)
+                logger.warning("[World.__init__] gagal memuat modul opsional (maps.earth_assets): %s", _exc)
                 pass
         self.path = path
         self.ext, self.holes = [], []
@@ -394,7 +395,7 @@ class World:
             with open(path, "r", encoding="utf-8") as f:
                 gj = json.load(f)
         except Exception as ex:  # noqa: BLE001
-            logging.warning("[render.py:1182] Exception tertangkap: %s", ex)
+            logger.warning("[World.add_geojson] gagal memproses data JSON: %s", ex)
             print(f"[peringatan] GeoJSON tambahan gagal dibaca: {path} ({ex})", flush=True)
             return 0
         n0 = self._nfeat
@@ -519,7 +520,7 @@ def normalize_scenes(data, audio_dur=0.0):
         from core.scene_validator import normalize_scene_schema
         data = normalize_scene_schema(data)
     except Exception as _exc:
-        logging.warning("[render.py:1306] Exception tertangkap: %s", _exc)
+        logger.warning("[normalize_scenes] gagal memuat modul opsional (core.scene_validator): %s", _exc)
         pass
     meta = data.get("meta", {})
     scenes = sorted(data.get("scenes", []), key=lambda s: float(s.get("start", 0)))
@@ -584,7 +585,7 @@ def wav_duration(path):
         with wave.open(path, "rb") as w:
             return w.getnframes() / float(w.getframerate())
     except Exception as _exc:
-        logging.warning("[render.py:1370] Exception tertangkap: %s", _exc)
+        logger.warning("[wav_duration] gagal mengakses berkas/direktori: %s", _exc)
         return 0.0
 
 
@@ -667,7 +668,7 @@ def default_plugin_dirs(extra=None):
     try:
         here = os.path.dirname(os.path.abspath(__file__))
     except NameError as _exc:
-        logging.warning("[render.py:1452] Exception tertangkap: %s", _exc)
+        logger.warning("[default_plugin_dirs] gagal menjalankan dirname(): %s", _exc)
         here = os.getcwd()
     for base in (os.getcwd(), here):
         d = os.path.join(base, "plugins")
@@ -707,7 +708,7 @@ def load_plugins(dirs=None, quiet=False):
                 if not quiet:
                     print(f"[plugin] {base}: {', '.join(new) if new else '(tanpa elemen baru)'}", file=sys.stderr, flush=True)
             except Exception as ex:  # noqa: BLE001
-                logging.warning("[render.py:1491] Exception tertangkap: %s", ex)
+                logger.warning("[load_plugins] gagal memuat plugin/modul dinamis: %s", ex)
                 _PLUGINS[path] = None
                 for n in [n for n in ELEMENT_REGISTRY if n not in before]:
                     del ELEMENT_REGISTRY[n]
@@ -1906,7 +1907,7 @@ class Renderer:
         try:
             key = json.dumps(spec, sort_keys=True, default=str)
         except (TypeError, ValueError) as _exc:
-            logging.warning("[render.py:2689] Exception tertangkap: %s", _exc)
+            logger.warning("[Renderer._ease_spec] gagal memproses data JSON: %s", _exc)
             key = repr(spec)
         if key in self._ease_cache:
             return self._ease_cache[key]
@@ -1938,12 +1939,12 @@ class Renderer:
         try:
             d = float(it.get("enterDur", dur))
         except (TypeError, ValueError) as _exc:
-            logging.warning("[render.py:2720] Exception tertangkap: %s", _exc)
+            logger.warning("[Renderer.enter_params] gagal menjalankan float(): %s", _exc)
             d = dur
         try:
             s = float(it.get("enterDist", dist))
         except (TypeError, ValueError) as _exc:
-            logging.warning("[render.py:2724] Exception tertangkap: %s", _exc)
+            logger.warning("[Renderer.enter_params] gagal menjalankan float(): %s", _exc)
             s = dist
         return max(1e-3, d), s
 
@@ -1987,7 +1988,7 @@ class Renderer:
         try:
             zd = float(zd)
         except (TypeError, ValueError) as _exc:
-            logging.warning("[render.py:2767] Exception tertangkap: %s", _exc)
+            logger.warning("[Renderer.par_xy] gagal menjalankan float(): %s", _exc)
             return x, y
         if zd == 0.0:
             return x, y
@@ -2030,7 +2031,7 @@ class Renderer:
                 try:
                     z = float(it.get("z_index", entry.z_index))
                 except (TypeError, ValueError) as _exc:
-                    logging.warning("[render.py:2809] Exception tertangkap: %s", _exc)
+                    logger.warning("[Renderer.plan_for] gagal menjalankan float(): %s", _exc)
                     z = entry.z_index
                 plan.append((z, seq, entry, it))
                 seq += 1
@@ -2051,7 +2052,7 @@ class Renderer:
         try:
             op = clamp01(float(it.get("opacity", 1.0)))
         except (TypeError, ValueError) as _exc:
-            logging.warning("[render.py:2829] Exception tertangkap: %s", _exc)
+            logger.warning("[Renderer.run_element] gagal menjalankan clamp01(): %s", _exc)
             op = 1.0
         try:
             if mode is None and op >= 0.999:
@@ -2060,7 +2061,7 @@ class Renderer:
                 with blend_scope(mode, op):
                     entry.handler(self, ctx, it)
         except Exception as ex:  # noqa: BLE001
-            logging.warning("[render.py:2837] Exception tertangkap: %s", ex)
+            logger.warning("[Renderer.run_element] gagal menjalankan handler(): %s", ex)
             if not getattr(entry, "plugin", getattr(entry, "is_plugin", False)):
                 raise                      # elemen bawaan: biarkan error tampil apa adanya (perilaku lama)
             self._warn(f"plugin '{entry.plugin}' / elemen '{entry.name}' gagal: {ex!r}")
@@ -2496,7 +2497,7 @@ try:
         draw_safe_zone_overlay,
     )
 except Exception as _e_postfx:
-    logging.warning("[render.py:768] Exception tertangkap: %s", _e_postfx)
+    logger.warning("[module_init] gagal memuat modul opsional (postfx_transitions): %s", _e_postfx)
     print(f"[peringatan] postfx_transitions tidak aktif: {_e_postfx}")
     apply_postfx = None
     blend_transition = None
@@ -2526,7 +2527,7 @@ def _apply_v3_postfx(local_vars):
                 ctx.canvas = graded
             return graded
     except Exception as _exc:
-        logging.warning("[render.py:3421] Exception tertangkap: %s", _exc)
+        logger.warning("[_apply_v3_postfx] gagal menjalankan/menghentikan subproses: %s", _exc)
         pass
     return local_vars.get("canvas")
 

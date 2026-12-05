@@ -6,6 +6,7 @@ from __future__ import annotations
 import logging
 import os as _os
 import sys as _sys
+logger = logging.getLogger(__name__)
 
 _BASE_DIR = _os.path.dirname(_os.path.abspath(__file__))
 if _BASE_DIR not in _sys.path:
@@ -27,4 +28,4 @@ try:
     import atexit as _atexit_r
     _atexit_r.register(_sd_cleanup)
 except Exception as _exc:
-    logging.warning("[render.py:cleanup] Exception tertangkap: %s", _exc)
+    logger.warning("[module_init] gagal memuat modul opsional (video.video_decoder, atexit): %s", _exc)

@@ -13,17 +13,18 @@ import sys
 from typing import Any, Dict, List, Optional
 
 from v4_sound_designer import build_master_audio
+logger = logging.getLogger(__name__)
 
 try:
     from maps.geo_resolver import resolve as _geo_resolve
 except Exception as _exc:
-    logging.warning("[docu_studio.py:18] Exception tertangkap: %s", _exc)
+    logger.warning("[module_init] gagal memuat modul opsional (maps.geo_resolver): %s", _exc)
     _geo_resolve = None
 
 try:
     from core.project_manager import create_project, get_paths, get_project_meta, save_project
 except Exception as _exc:
-    logging.warning("[docu_studio.py:23] Exception tertangkap: %s", _exc)
+    logger.warning("[module_init] gagal memuat modul opsional (core.project_manager): %s", _exc)
     create_project = get_paths = get_project_meta = save_project = None
 
 

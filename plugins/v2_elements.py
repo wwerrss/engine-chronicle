@@ -24,11 +24,12 @@ import math
 import os
 import re
 import subprocess
+logger = logging.getLogger(__name__)
 
 try:
     from video.video_decoder import get_video_frame as _vd_get_frame, preload_video as _vd_preload
 except Exception as _exc:
-    logging.warning("[plugins/v2_elements.py:29] Exception tertangkap: %s", _exc)
+    logger.warning("[module_init] gagal memuat modul opsional (video.video_decoder): %s", _exc)
     _vd_get_frame = None
     _vd_preload = None
 
@@ -218,7 +219,7 @@ def draw_image(R, ctx, it):
         src_img = R.assets.image(path, mode="RGBA")
     except Exception as _exc:
         # Placeholder arsip jika file belum ada saat preview cepat
-        logging.warning("[plugins/v2_elements.py:217] Exception tertangkap: %s", _exc)
+        logger.warning("[draw_image] gagal menjalankan image(): %s", _exc)
         src_img = R.assets.paper(640, 420, edge=18, seed=11).convert("RGBA")
         d = ImageDraw.Draw(src_img)
         d.text((32, 180), f"[IMG: {os.path.basename(str(it['src']))}]", fill=INK + (255,), font=get_font("mono_bold", 24))

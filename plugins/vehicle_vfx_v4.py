@@ -31,11 +31,12 @@ from render import (
     lerp,
     register_element,
 )
+logger = logging.getLogger(__name__)
 
 try:
     from render import merc
 except ImportError as _exc:
-    logging.warning("[plugins/vehicle_vfx_v4.py:36] Exception tertangkap: %s", _exc)
+    logger.warning("[module_init] gagal memuat modul opsional (render): %s", _exc)
     def merc(lat: float) -> float:
         lat_c = max(-85.0511, min(85.0511, float(lat)))
         return math.degrees(math.log(math.tan(math.pi / 4.0 + math.radians(lat_c) / 2.0)))
@@ -43,7 +44,7 @@ except ImportError as _exc:
 try:
     from render import ease_io
 except ImportError as _exc:
-    logging.warning("[plugins/vehicle_vfx_v4.py:43] Exception tertangkap: %s", _exc)
+    logger.warning("[module_init] gagal memuat modul opsional (render): %s", _exc)
     def ease_io(u: float) -> float:
         u = clamp01(u)
         return 4 * u * u * u if u < 0.5 else 1 - ((-2 * u + 2) ** 3) / 2
@@ -67,7 +68,7 @@ def _vfx_font(kind: str, size: int):
             try:
                 return ImageFont.truetype(fpath, size)
             except Exception as _exc:
-                logging.warning("[plugins/vehicle_vfx_v4.py:66] Exception tertangkap: %s", _exc)
+                logger.warning("[_vfx_font] gagal memuat font: %s", _exc)
                 pass
     return get_font("mono" if "mono" in kind else "sans_bold", size)
 
@@ -235,7 +236,7 @@ def _get_land_union_deg(geojson_path: str = "ne_50m_admin_0_countries.geojson", 
             from maps.earth_assets import resolve_geojson_path
             geojson_path = resolve_geojson_path(geojson_path)
         except Exception as _exc:
-            logging.warning("[plugins/vehicle_vfx_v4.py:233] Exception tertangkap: %s", _exc)
+            logger.warning("[_get_land_union_deg] gagal memuat modul opsional (maps.earth_assets): %s", _exc)
             pass
     if not os.path.isfile(geojson_path):
         raise FileNotFoundError(f"GeoJSON daratan tidak ditemukan: {geojson_path}")
@@ -1028,7 +1029,7 @@ def draw_ship_route(R, ctx, it):
                     segs.append(merc_pts[si][None, :] * (1.0 - ts[:, None]) + merc_pts[si + 1][None, :] * ts[:, None])
                 smooth_world = np.vstack(segs)
         except Exception as _exc:
-            logging.warning("[plugins/vehicle_vfx_v4.py:1025] Exception tertangkap: %s", _exc)
+            logger.warning("[draw_ship_route] gagal memproses geometri spasial: %s", _exc)
             pass
     pts = cam.arr(smooth_world)
     cum, total = _polyline_metrics(pts)

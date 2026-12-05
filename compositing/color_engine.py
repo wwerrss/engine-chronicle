@@ -6,6 +6,7 @@ from typing import Any, Dict, Optional, Tuple
 
 import numpy as np
 from PIL import Image
+logger = logging.getLogger(__name__)
 
 
 def srgb_to_linear(arr: np.ndarray) -> np.ndarray:
@@ -80,7 +81,7 @@ def load_cube_lut(cube_path: str) -> Tuple[np.ndarray, np.ndarray, np.ndarray]:
                 try:
                     rows.append((float(parts[0]), float(parts[1]), float(parts[2])))
                 except ValueError as _exc:
-                    logging.warning("[compositing/color_engine.py:81] Exception tertangkap: %s", _exc)
+                    logger.warning("[load_cube_lut] gagal menjalankan append(): %s", _exc)
                     continue
 
     if size <= 1 or len(rows) < size ** 3:

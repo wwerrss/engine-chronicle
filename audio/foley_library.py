@@ -10,6 +10,7 @@ from typing import Any, Dict, Optional, Sequence
 import numpy as np
 
 from audio.broadcast_mixer import SAMPLE_RATE, ensure_stereo_f32
+logger = logging.getLogger(__name__)
 
 _ROOT_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SFX_ASSET_DIR = os.path.join(_ROOT_DIR, "assets", "sfx")
@@ -87,7 +88,7 @@ def load_sfx_asset(preset: str, sample_rate: int = SAMPLE_RATE) -> Optional[np.n
             _SFX_CACHE[cache_key] = stereo
         return stereo
     except Exception as _exc:
-        logging.warning("[audio/foley_library.py:88] Exception tertangkap: %s", _exc)
+        logger.warning("[load_sfx_asset] gagal mengakses berkas/direktori: %s", _exc)
         return None
 
 

@@ -26,6 +26,7 @@ from PIL import Image, ImageDraw, ImageFilter
 
 import os as _os
 from render import EASINGS, YELLOW, clamp01, col, ease_io, get_font, lerp
+logger = logging.getLogger(__name__)
 BILINEAR = getattr(Image, "Resampling", Image).BILINEAR
 ASSETS = _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), "assets")
 
@@ -231,7 +232,7 @@ def apply_postfx(frame: Image.Image, postfx_cfg: dict | None, t: float, frame_id
             else:
                 out_img = apply_film_halation(out_img, intensity=float(hal_cfg))
         except Exception as _exc:
-            logging.warning("[postfx_transitions.py:232] Exception tertangkap: %s", _exc)
+            logger.warning("[apply_postfx] gagal memuat modul opsional (compositing.postfx_engine): %s", _exc)
             pass
     return out_img
 

@@ -13,6 +13,7 @@ from maps.earth_assets import (
     load_earth_textures,
     load_world_countries,
 )
+logger = logging.getLogger(__name__)
 
 # Equal Earth Constants (Savric et al. 2018)
 _EE_A1 = 1.340264
@@ -306,7 +307,7 @@ def _probe_cam_project(cam: Any, lon_deg: float, lat_deg: float, w: int, h: int)
                         if math.isfinite(x) and math.isfinite(y):
                             return x, y, vis
                 except Exception as _exc:
-                    logging.warning("[maps/cinema_globe.py:307] Exception tertangkap: %s", _exc)
+                    logger.warning("[_probe_cam_project] gagal menjalankan fn(): %s", _exc)
                     continue
     return None
 
