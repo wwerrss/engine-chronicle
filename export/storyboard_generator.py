@@ -209,7 +209,7 @@ def render_storyboard_sheet(
                 shots.extend(sc.get("map3d") or [])
                 captions.extend(sc.get("caption") or [])
     meta = scene_data.get("meta", {})
-    title = str(meta.get("title", "GARISPETA V3.6 NETFLIX STORYBOARD"))
+    title = str(meta.get("title", "CHRONICLE V3.6 NETFLIX STORYBOARD"))
 
     if not shots:
         shots = [{"t": 0.0, "until": 4.0, "cam_from": {"view": "global", "lon": 108.0, "lat": -2.0}}]

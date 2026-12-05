@@ -1,1 +1,1 @@
-"""GarisPeta V3 module: tests"""
+"""Chronicle V3 module: tests"""

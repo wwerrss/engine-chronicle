@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """
-plugins/docu_cinema_fx.py (v2) - Sinematografi & Atmosfer Dokumenter Bening untuk GarisPeta V4
+plugins/docu_cinema_fx.py (v2) - Sinematografi & Atmosfer Dokumenter Bening untuk Chronicle V4
 Perbaikan v2:
   - cinemaLens di z_index=15 (hanya memberi kedalaman pada peta dasar, teks & kendaraan tetap 100% tajam)
   - Default grain=0.0 (master digital bening bebas noise kompresi)

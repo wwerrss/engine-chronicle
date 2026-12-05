@@ -1,8 +1,8 @@
-PANDUAN KONVERSI .SRT -> SCENE.JSON UNTUK ENGINE GARISPETA V4
+PANDUAN KONVERSI .SRT -> SCENE.JSON UNTUK ENGINE CHRONICLE V4
 ================================================================
 Salin prompt berikut bersama isi file .srt Anda ke AI:
 
-Buatkan file scene.json lengkap untuk engine GarisPeta V4 berdasarkan file .srt berikut.
+Buatkan file scene.json lengkap untuk engine Chronicle V4 berdasarkan file .srt berikut.
 Aturan wajib:
 1. Sesuaikan bahasa label UI dengan bahasa naskah: gunakan "SUMBER:"/"LEGENDA" untuk naskah Indonesia, atau "SOURCE:"/"LEGEND" untuk naskah Inggris.
 2. Pada scene pembuka, gunakan transisi Globe 3D ke peta datar:

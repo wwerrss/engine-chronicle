@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """
-docu_studio.py - Studio Produksi Dokumenter Panjang GarisPeta V4
+docu_studio.py - Studio Produksi Dokumenter Panjang Chronicle V4
 Menyusun daftar babak cerita menjadi scene.json + master_audio.wav siap render.
 """
 from __future__ import annotations
@@ -26,7 +26,7 @@ except Exception:
 
 def compile_documentary(
     chapters: List[Dict[str, Any]],
-    title: str = "Dokumenter Geopolitik GarisPeta V6",
+    title: str = "Dokumenter Geopolitik Chronicle V6",
     width: int = 1920,
     height: int = 1080,
     fps: int = 30,

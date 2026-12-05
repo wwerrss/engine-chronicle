@@ -1,1 +1,1 @@
-"""GarisPeta V3 module: plugins"""
+"""Chronicle V3 module: plugins"""

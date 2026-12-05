@@ -340,7 +340,7 @@ class TestUniversalSchemaNormalizer(unittest.TestCase):
         self.assertIn("to", cam, "cam.center/zoom harus dikonversi ke cam.to")
 
     def test_04_cam_span_converted(self):
-        """cam.span → cam.from (format garispeta_v3)."""
+        """cam.span → cam.from (format legacy v3)."""
         data = {
             "meta": {},
             "scenes": [{

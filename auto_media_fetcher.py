@@ -16,7 +16,7 @@ import urllib.request
 from typing import Any, Dict, Optional, Tuple
 from PIL import Image
 
-USER_AGENT = "GarisPetaDocumentaryEngine/4.0 (Educational Documentary Production)"
+USER_AGENT = "ChronicleDocumentaryEngine/4.0 (Educational Documentary Production)"
 
 
 def _clean_html(raw: str) -> str:

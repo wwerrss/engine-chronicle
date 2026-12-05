@@ -53,7 +53,7 @@ def run_production_pipeline(
     base_dir: str = ".",
 ) -> Dict[str, Any]:
     """
-    Pipeline Produksi Master GarisPeta V3:
+    Pipeline Produksi Master Chronicle V3:
       1. Export Visual Storyboard Contact Sheet (storyboard.png)
       2. Mix & Normalize Broadcast Audio Master (-14.0 LUFS stereo WAV)
       3. Adaptasi & Render Multi-Format (16:9, 9:16, 1:1, 4:5)
@@ -85,7 +85,7 @@ def run_production_pipeline(
         with open(scene_json_path, "w", encoding="utf-8") as f:
             json.dump(adapted, f, indent=2, ensure_ascii=False)
 
-        mp4_path = os.path.join(out_dir, f"garispeta_v3_{tag}.mp4")
+        mp4_path = os.path.join(out_dir, f"chronicle_{tag}.mp4")
         rendered_ok = False
         if render_video and os.path.isfile(os.path.join(base_dir, "render.py")):
             cmd = [
@@ -114,7 +114,7 @@ def run_production_pipeline(
         })
 
     manifest = {
-        "engine": "GarisPeta Engine V3",
+        "engine": "Chronicle Engine V3",
         "title": meta.get("title", "Untitled Documentary"),
         "duration_sec": duration_sec,
         "storyboard_png": sb_path,

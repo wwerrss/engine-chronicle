@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """
-plugins/vehicle_vfx_v4.py (v2) - Cinematic Aviation & Maritime VFX Engine untuk GarisPeta V4
+plugins/vehicle_vfx_v4.py (v2) - Cinematic Aviation & Maritime VFX Engine untuk Chronicle V4
 Fitur v2:
   - Auto-fade HUD saat kendaraan keluar viewport (anti-nyangkut di pojok layar)
   - Smart hudPos ("auto" | "above" | "below" | "left" | "right") + live Heading (HDG)

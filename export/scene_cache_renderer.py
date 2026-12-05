@@ -219,7 +219,7 @@ def render_with_scene_cache(
 
 
 if __name__ == "__main__":
-    ap = argparse.ArgumentParser(description="GarisPeta V6 Cached & Fast-Draft Renderer")
+    ap = argparse.ArgumentParser(description="Chronicle V6 Cached & Fast-Draft Renderer")
     ap.add_argument("--scene", default="scene.json")
     ap.add_argument("--project", default=None, help="ID proyek di projects/ (isolasi multi-proyek)")
     ap.add_argument("--out", default="output_cached.mp4")

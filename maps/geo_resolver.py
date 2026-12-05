@@ -687,7 +687,7 @@ def geocode_with_cache(query: str, allow_network: bool = True, timeout: float = 
         url = "https://nominatim.openstreetmap.org/search?" + urllib.parse.urlencode({
             "q": query, "format": "json", "limit": 1, "addressdetails": 1,
         })
-        req = urllib.request.Request(url, headers={"User-Agent": "GarisPetaDocuEngine/6.0"})
+        req = urllib.request.Request(url, headers={"User-Agent": "ChronicleDocuEngine/6.0"})
         _LAST_NOMINATIM_CALL = time.time()
         with urllib.request.urlopen(req, timeout=timeout) as resp:
             items = json.loads(resp.read().decode("utf-8"))

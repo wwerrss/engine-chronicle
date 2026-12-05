@@ -1,1 +1,1 @@
-"""GarisPeta V3 module: maps"""
+"""Chronicle V3 module: maps"""

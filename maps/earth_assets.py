@@ -43,7 +43,7 @@ except Exception:
 def ensure_earth_assets(asset_dir: str = ASSET_DIR, timeout: int = 20) -> Dict[str, Optional[str]]:
     os.makedirs(asset_dir, exist_ok=True)
     paths: Dict[str, Optional[str]] = {}
-    headers = {"User-Agent": "GarisPetaEngineV3/3.5"}
+    headers = {"User-Agent": "ChronicleEngineV3/3.5"}
     for fname, urls in ASSET_URLS.items():
         fpath = os.path.join(asset_dir, fname)
         if os.path.isfile(fpath) and os.path.getsize(fpath) > 1024:

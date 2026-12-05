@@ -1,1 +1,1 @@
-"""GarisPeta V3 module: video"""
+"""Chronicle V3 module: video"""

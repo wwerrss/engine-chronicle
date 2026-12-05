@@ -1,1 +1,1 @@
-"""GarisPeta V3 module: graphics"""
+"""Chronicle V3 module: graphics"""

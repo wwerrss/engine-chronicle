@@ -151,7 +151,7 @@ class ValidationReport:
 
     def summary(self) -> str:
         lines = [
-            "=== LAPORAN VALIDASI PRA-RENDER (GarisPeta V4) ===",
+            "=== LAPORAN VALIDASI PRA-RENDER (Chronicle V4) ===",
             f"Status   : {'LOLOS' if self.is_valid else 'GAGAL'}",
             f"Errors   : {len(self.errors)}",
             f"Warnings : {len(self.warnings)}",

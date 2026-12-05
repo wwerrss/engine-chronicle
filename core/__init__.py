@@ -1,1 +1,1 @@
-"""GarisPeta V3 module: core"""
+"""Chronicle V3 module: core"""
