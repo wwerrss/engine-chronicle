@@ -79,7 +79,14 @@ cd engine-chronicle
 pip install -r requirements.txt
 ```
 
-For GPU 3D relief acceleration (optional, e.g., Google Colab Tesla T4), install PyTorch with CUDA support.
+For the **3D Relief Map Engine (`CinemaMap V10`)**, also install PyTorch (CPU or CUDA — e.g. GPU Tesla T4 on Google Colab):
+
+```bash
+# CPU-only
+pip install --index-url https://download.pytorch.org/whl/cpu torch
+# Or CUDA (recommended for fast 1080p/1440p rendering)
+pip install torch
+```
 
 ### 2. Render a Scene JSON
 
