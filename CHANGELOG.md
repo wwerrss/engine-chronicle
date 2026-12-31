@@ -1,6 +1,8 @@
 # Changelog
 
-## v3.5.0 (2026-12-31) — Public Open-Source Release & Unified Studio Integration
+## v3.5.0 (2026-12-31) — DocuPress Public Open-Source Release & Unified Studio Integration
+
+Renamed publicly from **Engine Chronicle** to **DocuPress** (wwerrss/docupress).
 
 **2026 Public Dedication:** Unified release combining the `ENGINE_V3` core (CinemaMap V10 3D Relief + GPU T4 compositor), the `ENGINE_V3.1 / v3.4` 8-Agent Studio orchestration layer, EffectCraft HD Native & NLE exporters, Light Media Curator, and clean lightweight assets — released publicly under the MIT License for creators, educators, journalists, and students worldwide.
 

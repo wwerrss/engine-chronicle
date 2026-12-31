@@ -1,6 +1,6 @@
-# Contributing to Engine Chronicle
+# Contributing to DocuPress
 
-Thank you for helping improve **Engine Chronicle** — an open-source gift dedicated to journalists, educators, students, and documentary creators in 2026!
+Thank you for helping improve **DocuPress** — an open-source gift dedicated to journalists, educators, students, and documentary creators in 2026!
 
 ## How to Contribute
 

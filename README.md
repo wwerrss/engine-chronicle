@@ -1,12 +1,12 @@
-# Engine Chronicle
+# DocuPress
 
-[![CI](https://github.com/wwerrss/engine-chronicle/actions/workflows/ci.yml/badge.svg)](https://github.com/wwerrss/engine-chronicle/actions/workflows/ci.yml)
+[![CI](https://github.com/wwerrss/docupress/actions/workflows/ci.yml/badge.svg)](https://github.com/wwerrss/docupress/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB.svg)](requirements.txt)
 
 **Open-source automated documentary & investigative video production engine in Python — GPU 3D relief maps, document scanning, motion graphics, broadcast audio mastering, NLE/EffectCraft export, and an 8-agent studio orchestrator.**
 
-> **2026 Public Open-Source Dedication:** Built and released freely under the MIT License for journalists, educators, researchers, students, and independent creators everywhere.
+> **DocuPress (formerly Engine Chronicle) — 2026 Public Open-Source Dedication:** Built and released freely under the MIT License for journalists, educators, researchers, students, and independent creators everywhere.
 >
 > *Dedikasi terbuka 2026 oleh [Wwerrss](https://github.com/wwerrss) untuk masyarakat luas — gratis dipakai, dipelajari, dan dikembangkan bersama.*
 
@@ -38,7 +38,7 @@
 ## Clean Repository Structure
 
 ```text
-engine-chronicle/
+docupress/
 ├── render.py                   # Main CLI entry point
 ├── cli.py                      # Pipeline runner, FFmpeg pipe, resumable --use-cache
 ├── renderer.py                 # Core frame renderer, GeoJSON World & plugin registry
@@ -74,8 +74,8 @@ engine-chronicle/
 Requires **Python 3.10+** and **FFmpeg** on `PATH`.
 
 ```bash
-git clone https://github.com/wwerrss/engine-chronicle.git
-cd engine-chronicle
+git clone https://github.com/wwerrss/docupress.git
+cd docupress
 pip install -r requirements.txt
 ```
 

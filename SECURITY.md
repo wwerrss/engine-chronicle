@@ -18,4 +18,4 @@
 
 Please do **not** open a public issue for security vulnerabilities.
 Report privately via GitHub Security Advisories:
-<https://github.com/wwerrss/engine-chronicle/security/advisories/new>
+<https://github.com/wwerrss/docupress/security/advisories/new>
