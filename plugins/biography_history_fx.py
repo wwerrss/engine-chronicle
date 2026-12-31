@@ -14,7 +14,7 @@ import os
 from functools import lru_cache
 from PIL import Image, ImageDraw, ImageFont
 
-from render import clamp01, col, ease_out, env, get_t, get_until, lerp, register_element
+from render import clamp01, col, ease_out, env, get_font, get_t, get_until, lerp, register_element
 logger = logging.getLogger(__name__)
 
 _ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -24,18 +24,20 @@ _ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 def _font(size: int, bold: bool = False, serif: bool = False, mono: bool = False):
     if mono:
         fname = "JetBrainsMono-Bold.ttf"
+        fallback = "mono_bold"
     elif serif:
         fname = "PlayfairDisplay-Bold.ttf" if bold else "PlayfairDisplay-Italic.ttf"
+        fallback = "serif_bold"
     else:
         fname = "Inter-Bold.ttf" if bold else "Inter-Regular.ttf"
+        fallback = "sans_bold" if bold else "sans"
     fpath = os.path.join(_ROOT, "assets", "fonts", fname)
     try:
         if os.path.isfile(fpath):
             return ImageFont.truetype(fpath, max(10, int(size)))
     except Exception as _exc:
         logger.warning("[_font] gagal memuat font: %s", _exc)
-        pass
-    return ImageFont.load_default()
+    return get_font(fallback, max(10, int(size)))
 
 
 def _wrap(draw: ImageDraw.ImageDraw, text: str, font, max_w: int):
@@ -192,7 +194,7 @@ def _handle_era_scrubber(R, ctx, it):
 
     span = max(1, y_end - y_start)
     step = 10 if span <= 120 else (25 if span <= 300 else 50)
-    f_tick = _font(int(12 * k), mono=True)
+    f_tick = _font(int(22 * k), mono=True)
     for yr in range(y_start, y_end + 1, step):
         frac = (yr - y_start) / span
         tx = int(lerp(track_x0, track_x1, frac))
@@ -240,33 +242,34 @@ def _handle_archival_headline(R, ctx, it):
 
     W, H, k = R.W, R.H, R.k
     p = ease_out(clamp01((ctx.t - t0) / 0.45))
-    cw = int((560 if not R.portrait else 760) * k)
-    ch = int(250 * k)
+    cw = int((1260 if not R.portrait else 920) * k)
+    ch = int(520 * k)
 
     card = Image.new("RGBA", (cw, ch), (0, 0, 0, 0))
     d = ImageDraw.Draw(card)
-    d.rounded_rectangle([0, 0, cw - 1, ch - 1], radius=int(6 * k), fill=(241, 233, 214, int(250 * alpha * p)), outline=(135, 122, 100, int(220 * alpha * p)), width=2)
+    d.rounded_rectangle([0, 0, cw - 1, ch - 1], radius=int(10 * k), fill=(243, 237, 224, int(252 * alpha * p)), outline=(145, 132, 110, int(230 * alpha * p)), width=3)
 
     pub = str(it.get("publication", "ARCHIVAL CHRONICLE")).upper()
     dt = str(it.get("date", "HISTORICAL RECORD")).upper()
-    f_pub = _font(int(15 * k), bold=True, serif=True)
-    f_dt = _font(int(12 * k), mono=True)
-    d.text((cw // 2, int(20 * k)), pub, font=f_pub, fill=(40, 35, 30, int(245 * alpha * p)), anchor="mm")
-    d.line([(int(22 * k), int(34 * k)), (cw - int(22 * k), int(34 * k))], fill=(50, 45, 40, int(220 * alpha * p)), width=2)
-    d.text((cw // 2, int(46 * k)), dt, font=f_dt, fill=(95, 85, 72, int(230 * alpha * p)), anchor="mm")
-    d.line([(int(22 * k), int(58 * k)), (cw - int(22 * k), int(58 * k))], fill=(50, 45, 40, int(200 * alpha * p)), width=1)
+    f_pub = _font(int(28 * k), bold=True, serif=True)
+    f_dt = _font(int(24 * k), mono=True)
+    d.text((cw // 2, int(44 * k)), pub, font=f_pub, fill=(32, 28, 24, int(250 * alpha * p)), anchor="mm")
+    d.line([(int(44 * k), int(76 * k)), (cw - int(44 * k), int(76 * k))], fill=(40, 36, 32, int(235 * alpha * p)), width=3)
+    d.text((cw // 2, int(104 * k)), dt, font=f_dt, fill=(92, 82, 70, int(240 * alpha * p)), anchor="mm")
+    d.line([(int(44 * k), int(130 * k)), (cw - int(44 * k), int(130 * k))], fill=(50, 45, 40, int(200 * alpha * p)), width=2)
 
-    f_head = _font(int(27 * k), bold=True, serif=True)
-    h_lines = _wrap(d, it.get("headline", "Peristiwa Penting Tercatat"), f_head, cw - int(48 * k))[:2]
+    f_head = _font(int(56 * k), bold=True, serif=True)
+    h_lines = _wrap(d, it.get("headline", "Historical Record"), f_head, cw - int(96 * k))[:3]
     for li, ln in enumerate(h_lines):
-        d.text((int(24 * k), int((72 + li * 34) * k)), ln, font=f_head, fill=(22, 20, 18, int(252 * alpha * p)))
+        d.text((int(48 * k), int((160 + li * 70) * k)), ln, font=f_head, fill=(18, 20, 24, int(255 * alpha * p)))
 
     sub = str(it.get("subheadline", ""))
     if sub:
-        f_sub = _font(int(15 * k), bold=False)
-        s_lines = _wrap(d, sub, f_sub, cw - int(48 * k))[:3]
+        f_sub = _font(int(30 * k), bold=False)
+        s_lines = _wrap(d, sub, f_sub, cw - int(96 * k))[:3]
+        sy = int((178 + len(h_lines) * 70 + 16) * k)
         for li, ln in enumerate(s_lines):
-            d.text((int(24 * k), int((150 + li * 22) * k)), ln, font=f_sub, fill=(68, 62, 55, int(235 * alpha * p)))
+            d.text((int(48 * k), sy + int(li * 42 * k)), ln, font=f_sub, fill=(65, 60, 54, int(242 * alpha * p)))
 
     tilt = float(it.get("tilt", -1.8))
     if abs(tilt) > 0.1:

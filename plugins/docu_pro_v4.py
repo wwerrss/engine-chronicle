@@ -294,12 +294,20 @@ def draw_masked_title(R, ctx, it):
 
     k = R.k
     eyebrow = str(it.get("eyebrow", "")).upper()
-    title = str(it.get("title", ""))
+    title = str(it.get("title") or it.get("text") or "")
     subtitle = str(it.get("subtitle", ""))
     align = str(it.get("align", "left")).lower()
     accent = col(it.get("accent"), (244, 185, 66))
     text_rgb = col(it.get("color"), (248, 250, 252))
-    title_sz = int(float(it.get("size", 60)) * k)
+    raw_sz = it.get("size", 60)
+    if isinstance(raw_sz, str):
+        sz_num = {"small": 38, "medium": 52, "large": 66, "xl": 78}.get(raw_sz.strip().lower(), 60)
+    else:
+        try:
+            sz_num = float(raw_sz)
+        except (TypeError, ValueError):
+            sz_num = 60.0
+    title_sz = int(sz_num * k)
 
     f_eye = _doc_font("mono_bold", int(18 * k))
     f_tit = _doc_font("serif_bold", title_sz)
@@ -537,8 +545,9 @@ def draw_stat_counter(R, ctx, it):
 
     k = R.k
     v0 = float(it.get("from", 0.0))
-    v1 = float(it.get("to", 100.0))
-    dec = int(it.get("decimals", 0))
+    v1 = float(it.get("to", it.get("value", 100.0)))
+    raw_dec = it.get("decimals", 1 if (abs(v1 - round(v1)) > 1e-4) else 0)
+    dec = int(raw_dec) if not isinstance(raw_dec, str) else (1 if abs(v1 - round(v1)) > 1e-4 else 0)
     prefix = str(it.get("prefix", ""))
     suffix = str(it.get("suffix", ""))
     label = str(it.get("label", "")).upper()
@@ -547,31 +556,101 @@ def draw_stat_counter(R, ctx, it):
 
     prog = _ease_expo((t - t0) / dur)
     val = lerp(v0, v1, prog)
-    num_str = f"{prefix}{val:,.{dec}f}{suffix}"
+    _no_comma_year = (dec == 0 and not prefix and not suffix and 1800 <= round(v1) <= 2200)
+    num_str = f"{prefix}{int(round(val))}{suffix}" if _no_comma_year else f"{prefix}{val:,.{dec}f}{suffix}"
 
-    f_num = _doc_font("mono_bold", int(float(it.get("size", 58)) * k))
-    f_lbl = _doc_font("sans_bold", int(18 * k))
+    _is_hero = abs(float((it.get("pos") or [0.8, 0.8])[0]) - 0.50) < 0.08
+    _num_sz = int(float(it.get("size", 124 if _is_hero else 72)) * k)
+    _lbl_sz = int((32 if _is_hero else 23) * k)
+    f_num = _doc_font("mono_bold", _num_sz)
+    f_lbl = _doc_font("sans_bold", _lbl_sz)
 
     # Hitung ukuran tetap berdasarkan nilai akhir agar kotak tidak bergoyang saat angka bertambah digit
-    final_str = f"{prefix}{v1:,.{dec}f}{suffix}"
-    pad = int(22 * k)
-    cw = max(int(260 * k), int(f_num.getlength(final_str)) + 2 * pad, int(f_lbl.getlength(label)) + 2 * pad)
-    ch = pad + int(68 * k) + int(12 * k) + (int(28 * k) if label else 0) + pad
+    final_str = f"{prefix}{int(round(v1))}{suffix}" if _no_comma_year else f"{prefix}{v1:,.{dec}f}{suffix}"
+    pad = int((38 if _is_hero else 24) * k)
+    num_h = int(_num_sz * 1.16)
+    lbl_h = int(_lbl_sz * 1.38) if label else 0
+    cw = max(int((560 if _is_hero else 280) * k), int(f_num.getlength(final_str)) + 2 * pad, int(f_lbl.getlength(label)) + 2 * pad)
+    ch = pad + num_h + int(20 * k) + lbl_h + pad
 
     layer = Image.new("RGBA", (cw, ch), (0, 0, 0, 0))
     dr = ImageDraw.Draw(layer, "RGBA")
-    dr.rounded_rectangle([0, 0, cw - 1, ch - 1], radius=int(10 * k), fill=(10, 16, 26, 220), outline=(255, 255, 255, 42), width=max(1, int(1.5 * k)))
+    dr.rounded_rectangle([0, 0, cw - 1, ch - 1], radius=int(12 * k), fill=(10, 16, 26, 224), outline=(255, 255, 255, 48), width=max(1, int(1.5 * k)))
 
-    dr.text((pad, pad - int(4 * k)), num_str, font=f_num, fill=(250, 252, 255, 255))
+    nx = int((cw - f_num.getlength(num_str)) / 2) if _is_hero else pad
+    dr.text((nx, pad - int(2 * k)), num_str, font=f_num, fill=(250, 252, 255, 255))
     # Garis progres horizontal
-    bar_y = pad + int(68 * k)
+    bar_y = pad + num_h + int(6 * k)
     bar_w = cw - 2 * pad
-    dr.rectangle([pad, bar_y, pad + bar_w, bar_y + int(4 * k)], fill=(255, 255, 255, 38))
-    dr.rectangle([pad, bar_y, pad + int(bar_w * prog), bar_y + int(4 * k)], fill=accent + (255,))
+    dr.rectangle([pad, bar_y, pad + bar_w, bar_y + int(5 * k)], fill=(255, 255, 255, 40))
+    dr.rectangle([pad, bar_y, pad + int(bar_w * prog), bar_y + int(5 * k)], fill=accent + (255,))
     if label:
-        dr.text((pad, bar_y + int(12 * k)), label, font=f_lbl, fill=accent + (245,))
+        lx = int((cw - f_lbl.getlength(label)) / 2) if _is_hero else pad
+        dr.text((lx, bar_y + int(16 * k)), label, font=f_lbl, fill=accent + (248,))
 
     spr = Sprite(layer, 0)
     fx, fy = it.get("pos", [0.80, 0.78])
     cx, cy = R.par_xy(it, fx * R.W, fy * R.H, t0, t)
     blit(canvas, spr, cx - cw / 2.0, cy - ch / 2.0, a, 1.0)
+
+
+# ==============================================================================
+# 5. STICKY NOTE EDITORIAL (Dipromosikan dari template -> elemen aktif)
+# ==============================================================================
+@register_element(
+    "stickyNote",
+    z_index=75,
+    sfx="paper",
+    doc="Catatan editorial tempel miring dengan pantulan spring dan sorotan *kata*.",
+    schema={
+        "text": "isi catatan; *kata* ditampilkan berwarna oranye",
+        "pos": "[fx,fy] pecahan layar (0.5,0.5)",
+        "w": "lebar px (360)",
+        "tilt": "kemiringan derajat (-4)",
+        "color": "warna kertas (#ffe066)",
+        "size": "ukuran huruf px (34)",
+    },
+    example={"t": 0.8, "text": "Catatan kunci: *verifikasi data* lintas sumber.", "pos": [0.5, 0.5], "tilt": -5, "easing": "snap"},
+)
+def draw_sticky_note(R, ctx, it):
+    from render import EASINGS, lerp as _lerp, ease_out as _ease_out
+    canvas, t = ctx.canvas, ctx.t
+    t0, until = get_t(it, ctx.scene.get("start", 0.0)), get_until(it, ctx.send)
+    a = env(t, t0, until, 0.25, 0.35)
+    if a <= 0 or not it.get("text"):
+        return
+
+    k = R.k
+    w = max(120, int(float(it.get("w", 360)) * k))
+    size = max(12, int(float(it.get("size", 34)) * k))
+    note_col = col(it.get("color"), (255, 224, 102))
+    tilt = float(it.get("tilt", -4.0))
+
+    def build():
+        txt = R.marked_sprite(it["text"], "sans_bold", size, w - int(56 * k), (40, 36, 30), (255, 140, 26), "left", 0, 1.25)
+        h = int(txt.th + 64 * k)
+        m = int(40 * k)
+        sh = Image.new("L", (w + 2 * m, h + 2 * m), 0)
+        ImageDraw.Draw(sh).rectangle([m + 6 * k, m + 12 * k, m + w + 6 * k, m + h + 12 * k], fill=120)
+        sh = sh.filter(ImageFilter.GaussianBlur(10 * k))
+        paper = Image.new("RGBA", (w + 2 * m, h + 2 * m), (0, 0, 0, 0))
+        paper.putalpha(sh)
+        body = Image.new("RGBA", (w, h), note_col + (255,))
+        shade = Image.new("L", (w, h), 0)
+        for y in range(h):
+            shade.paste(int(34 * (y / max(1, h)) ** 2), (0, y, w, y + 1))
+        body.paste((0, 0, 0), None, shade)
+        paper.alpha_composite(body, (m, m))
+        tl = txt.rgb.convert("RGBA")
+        tl.putalpha(txt.a)
+        paper.alpha_composite(tl, (m + int(28 * k) - txt.m, m + int(32 * k) - txt.m))
+        paper = paper.rotate(tilt, resample=Image.BICUBIC, expand=True)
+        return Sprite(paper, 0)
+
+    spr = R._cache_spr(("stickyNote", it["text"], w, size, note_col, tilt, R.W), build, 24)
+    ef = R.ent(it, legacy=_ease_out, new=EASINGS["snap"])
+    dur, _ = R.enter_params(it, 0.55, 0.0)
+    sc = _lerp(0.55, 1.0, ef(clamp01((t - t0) / max(0.01, dur))))
+    fx, fy = it.get("pos", [0.5, 0.5])
+    cx, cy = R.par_xy(it, fx * R.W, fy * R.H, t0, t)
+    blit(canvas, spr, cx - spr.w * sc / 2, cy - spr.h * sc / 2, a, sc)

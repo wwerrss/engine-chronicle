@@ -133,13 +133,20 @@ def _ensure_symlink_or_copy(local_path: str, drive_path: str, is_dir: bool = Tru
 def health_check(install_missing: bool = False) -> Dict[str, Any]:
     """Periksa ffmpeg, modul inti, dan ketersediaan folder aset."""
     ffmpeg_ok = bool(shutil.which("ffmpeg"))
+    if not ffmpeg_ok:
+        try:
+            import imageio_ffmpeg
+            exe = imageio_ffmpeg.get_ffmpeg_exe()
+            ffmpeg_ok = bool(exe and os.path.isfile(exe))
+        except Exception:
+            ffmpeg_ok = False
     req_path = os.path.join(_ROOT, "requirements.txt")
     if install_missing and os.path.isfile(req_path):
         subprocess.run([sys.executable, "-m", "pip", "install", "-q", "-r", req_path], check=False)
 
     core_modules = [
         "render",
-        "smart_auto_director",
+        "core.smart_director_v2",
         "audio_engine",
         "maps.geo_resolver",
         "core.project_manager",
@@ -155,13 +162,24 @@ def health_check(install_missing: bool = False) -> Dict[str, Any]:
             logger.warning("[health_check] gagal memuat plugin/modul dinamis: %s", _exc)
             modules_status[mod] = False
 
-    expected_dirs = ["assets/sfx", "assets/textures", "assets/bgm", "assets/fonts"]
+    yt_tools = {}
+    for _yt_mod in ("yt_dlp", "youtube_transcript_api"):
+        try:
+            importlib.import_module(_yt_mod)
+            yt_tools[_yt_mod] = True
+        except Exception:
+            yt_tools[_yt_mod] = False
+    yt_tools["yt_dlp_cli"] = bool(shutil.which("yt-dlp"))
+
+    expected_dirs = ["assets/sfx", "assets/textures", "assets/bgm", "assets/fonts", "assets/youtube_cache"]
+    os.makedirs(os.path.join(_ROOT, "assets", "youtube_cache"), exist_ok=True)
     assets_status = {d: os.path.isdir(os.path.join(_ROOT, d)) for d in expected_dirs}
 
     return {
         "ffmpeg_available": ffmpeg_ok,
         "modules": modules_status,
         "assets": assets_status,
+        "youtube_tools": yt_tools,
         "all_modules_ok": all(modules_status.values()),
     }
 

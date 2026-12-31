@@ -95,14 +95,19 @@ def get_font_pairing(pairing_name: str = "vox_editorial") -> Dict[str, str]:
 def load_paired_font(role: str = "heading", size: int = 36, pairing_name: str = "vox_editorial") -> ImageFont.FreeTypeFont:
     pairing = get_font_pairing(pairing_name)
     family = pairing.get(role, role)
+    sz = max(10, int(size))
     for path in _SYSTEM_FONT_CANDIDATES.get(family, _SYSTEM_FONT_CANDIDATES["sans_bold"]):
         if os.path.exists(path):
             try:
-                return ImageFont.truetype(path, max(10, int(size)))
+                return ImageFont.truetype(path, sz)
             except Exception as _exc:
                 logger.warning("[load_paired_font] gagal memuat font: %s", _exc)
                 pass
-    return ImageFont.load_default()
+    try:
+        from assets import get_font
+        return get_font(family, sz)
+    except Exception:
+        return ImageFont.load_default()
 
 
 # ==============================================================================

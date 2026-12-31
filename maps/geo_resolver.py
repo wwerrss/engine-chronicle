@@ -261,6 +261,7 @@ def _normalize_query(text: str) -> str:
 def _find_geojson_path() -> Optional[str]:
     """Cari file GeoJSON Natural Earth di kandidat lokasi."""
     candidates = [
+        os.path.join(_ROOT, "assets", "earth", "ne_50m_admin_0_countries.geojson"),
         os.path.join(_ROOT, "ne_50m_admin_0_countries.geojson"),
         os.path.join(_ROOT, "assets", "earth", "ne_110m_countries.geojson"),
         os.path.join(_ROOT, "assets", "earth", "ne_110m_admin_0_countries.geojson"),

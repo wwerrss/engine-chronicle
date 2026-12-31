@@ -170,6 +170,60 @@ def blend_transition(img_a: Image.Image, img_b: Image.Image, p: float, tr: dict)
         out = a_arr * (1.0 - alpha[..., None]) + b_arr * alpha[..., None]
         return Image.fromarray(np.clip(out, 0, 255).astype(np.uint8))
 
+
+    if ttype in ("zoom_through", "zoom"):
+        from core.gpu_compositor import gpu_ken_burns
+        w, h = img_a.size
+        # Ease-in-out zoom push on A + zoom settle on B
+        p_e = p * p * (3.0 - 2.0 * p)
+        za = 1.0 + 0.55 * (p_e ** 1.4)
+        zb = 1.28 - 0.28 * (1.0 - (1.0 - p_e) ** 2)
+        fa = gpu_ken_burns(img_a, 0.5, 0.5, za, w, h)
+        fb = gpu_ken_burns(img_b, 0.5, 0.5, zb, w, h)
+        return Image.blend(fa, fb, p_e)
+
+    if ttype in ("whip_pan", "whip", "slide_push", "push"):
+        w, h = img_a.size
+        direction = str(tr.get("dir", tr.get("direction", "left"))).strip().lower()
+        p_e = p * p * (3.0 - 2.0 * p)
+        a_arr = np.asarray(img_a, dtype=np.float32)
+        b_arr = np.asarray(img_b, dtype=np.float32)
+        out = np.zeros_like(a_arr)
+        if direction in ("right",):
+            shift = int(round(w * p_e))
+            if shift < w: out[:, shift:] = a_arr[:, :w - shift]
+            if shift > 0: out[:, :shift] = b_arr[:, w - shift:]
+        elif direction in ("up",):
+            shift = int(round(h * p_e))
+            if shift < h: out[:h - shift, :] = a_arr[shift:, :]
+            if shift > 0: out[h - shift:, :] = b_arr[:shift, :]
+        else:  # left
+            shift = int(round(w * p_e))
+            if shift < w: out[:, :w - shift] = a_arr[:, shift:]
+            if shift > 0: out[:, w - shift:] = b_arr[:, :shift]
+        # Directional motion blur peak at mid-transition for whip_pan
+        if ttype in ("whip_pan", "whip"):
+            blur_str = math.sin(math.pi * p_e)
+            if blur_str > 0.15:
+                k_sz = max(3, int(round(18 * blur_str)))
+                acc = out.copy()
+                taps = [-k_sz, -k_sz // 2, k_sz // 2, k_sz]
+                for off in taps:
+                    acc += np.roll(out, off, axis=1 if direction in ("left", "right") else 0)
+                out = acc / (1.0 + len(taps))
+        return Image.fromarray(np.clip(out, 0, 255).astype(np.uint8))
+
+    if ttype in ("ink_wipe", "dossier_wipe"):
+        w, h = img_a.size
+        p_e = p * p * (3.0 - 2.0 * p)
+        yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
+        # Organic diagonal wipe with gentle wave
+        wave = np.sin(yy * 0.018) * 28.0 + np.cos(yy * 0.043) * 14.0
+        edge = lerp(-120.0, w + h * 0.35 + 120.0, p_e)
+        alpha = np.clip((edge - (xx + yy * 0.35 + wave)) / 52.0, 0.0, 1.0)[..., None]
+        out = np.asarray(img_a, dtype=np.float32) * (1.0 - alpha) + np.asarray(img_b, dtype=np.float32) * alpha
+        return Image.fromarray(np.clip(out, 0, 255).astype(np.uint8))
+
     # Default: crossfade
     return Image.blend(img_a, img_b, p)
 

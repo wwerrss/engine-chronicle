@@ -259,6 +259,171 @@ def _get_land_union_deg(geojson_path: str = "ne_50m_admin_0_countries.geojson", 
     return res
 
 
+def _astar_ocean_path_raster(
+    p0: Tuple[float, float],
+    p1: Tuple[float, float],
+    geojson_path: str,
+    buffer_deg: float,
+    margin_deg: float = 16.0,
+) -> Optional[List[Tuple[float, float]]]:
+    """Pure Pillow + NumPy maritime A* land-avoidance router saat shapely tidak tersedia."""
+    import heapq
+    from PIL import ImageFilter
+
+    resolved_gj = geojson_path
+    if not os.path.isfile(resolved_gj):
+        try:
+            from maps.earth_assets import resolve_geojson_path
+            resolved_gj = resolve_geojson_path(geojson_path)
+        except Exception as _exc:
+            logger.warning("[_astar_ocean_path_raster] gagal resolve GeoJSON: %s", _exc)
+    if not os.path.isfile(resolved_gj):
+        return [p0, p1]
+
+    with open(resolved_gj, "r", encoding="utf-8") as f:
+        gj = json.load(f)
+
+    min_lon = max(-180.0, min(p0[0], p1[0]) - margin_deg)
+    max_lon = min(180.0, max(p0[0], p1[0]) + margin_deg)
+    min_lat = max(-85.0, min(p0[1], p1[1]) - margin_deg)
+    max_lat = min(85.0, max(p0[1], p1[1]) + margin_deg)
+    span = max(max_lon - min_lon, max_lat - min_lat)
+    step = 0.08 if span <= 65.0 else (0.18 if span <= 130.0 else 0.35)
+    cols = max(8, int(round((max_lon - min_lon) / step)) + 1)
+    rows = max(8, int(round((max_lat - min_lat) / step)) + 1)
+
+    mask_img = Image.new("L", (cols, rows), 0)
+    dr = ImageDraw.Draw(mask_img)
+
+    def _draw_poly_rings(rings_coords):
+        if not rings_coords:
+            return
+        ext = [((float(x) - min_lon) / step, (float(y) - min_lat) / step) for x, y in rings_coords[0]]
+        if len(ext) >= 3:
+            dr.polygon(ext, fill=255)
+        for hole in rings_coords[1:]:
+            hpts = [((float(x) - min_lon) / step, (float(y) - min_lat) / step) for x, y in hole]
+            if len(hpts) >= 3:
+                dr.polygon(hpts, fill=0)
+
+    for feat in gj.get("features", []):
+        geom = feat.get("geometry") or {}
+        gtype = geom.get("type")
+        coords = geom.get("coordinates") or []
+        if gtype == "Polygon":
+            _draw_poly_rings(coords)
+        elif gtype == "MultiPolygon":
+            for poly_rings in coords:
+                _draw_poly_rings(poly_rings)
+
+    raw_land_arr = np.asarray(mask_img) > 0
+    buf_px = max(0, int(round(buffer_deg / step)))
+    if buf_px > 0:
+        dilated_img = mask_img.filter(ImageFilter.MaxFilter(size=buf_px * 2 + 1))
+        blocked_arr = np.asarray(dilated_img) > 0
+    else:
+        blocked_arr = raw_land_arr
+
+    def to_rc(lon: float, lat: float) -> Tuple[int, int]:
+        c = max(0, min(cols - 1, int(round((lon - min_lon) / step))))
+        r = max(0, min(rows - 1, int(round((lat - min_lat) / step))))
+        return (r, c)
+
+    def to_ll(r: int, c: int) -> Tuple[float, float]:
+        return (round(min_lon + c * step, 4), round(min_lat + r * step, 4))
+
+    def seg_hits_land(pa: Tuple[float, float], pb: Tuple[float, float], mask_mat: np.ndarray) -> bool:
+        ra, ca = to_rc(pa[0], pa[1])
+        rb, cb = to_rc(pb[0], pb[1])
+        steps_n = max(4, int(math.hypot(rb - ra, cb - ca) * 2))
+        for si in range(1, steps_n):
+            u = si / float(steps_n)
+            rr = max(0, min(rows - 1, int(round(ra + (rb - ra) * u))))
+            cc = max(0, min(cols - 1, int(round(ca + (cb - ca) * u))))
+            if mask_mat[rr, cc]:
+                return True
+        return False
+
+    if not seg_hits_land(p0, p1, raw_land_arr) and not seg_hits_land(p0, p1, blocked_arr):
+        return [p0, p1]
+
+    def nearest_water(rc: Tuple[int, int]) -> Tuple[int, int]:
+        if not raw_land_arr[rc[0], rc[1]] and not blocked_arr[rc[0], rc[1]]:
+            return rc
+        for rad in range(1, 35):
+            best = None
+            best_d = 1e9
+            for dr_i in range(-rad, rad + 1):
+                for dc_i in range(-rad, rad + 1):
+                    nr, nc = rc[0] + dr_i, rc[1] + dc_i
+                    if 0 <= nr < rows and 0 <= nc < cols and not raw_land_arr[nr, nc] and not blocked_arr[nr, nc]:
+                        d = dr_i * dr_i + dc_i * dc_i
+                        if d < best_d:
+                            best_d = d
+                            best = (nr, nc)
+            if best is not None:
+                return best
+        return rc
+
+    start_rc = nearest_water(to_rc(p0[0], p0[1]))
+    goal_rc = nearest_water(to_rc(p1[0], p1[1]))
+
+    pq = [(math.hypot(goal_rc[0] - start_rc[0], goal_rc[1] - start_rc[1]), 0.0, start_rc)]
+    came_from = {}
+    g_score = {start_rc: 0.0}
+    neighbors = [(-1, 0, 1.0), (1, 0, 1.0), (0, -1, 1.0), (0, 1, 1.0),
+                 (-1, -1, 1.414), (-1, 1, 1.414), (1, -1, 1.414), (1, 1, 1.414)]
+
+    found = False
+    while pq:
+        _, cur_g, cur = heapq.heappop(pq)
+        if cur == goal_rc:
+            found = True
+            break
+        if cur_g > g_score.get(cur, 1e18):
+            continue
+        for dr_i, dc_i, cost in neighbors:
+            nr, nc = cur[0] + dr_i, cur[1] + dc_i
+            nxt = (nr, nc)
+            if not (0 <= nr < rows and 0 <= nc < cols):
+                continue
+            if blocked_arr[nr, nc] and nxt != goal_rc:
+                continue
+            ng = cur_g + cost
+            if ng < g_score.get(nxt, 1e18):
+                g_score[nxt] = ng
+                came_from[nxt] = cur
+                heapq.heappush(pq, (ng + math.hypot(goal_rc[0] - nr, goal_rc[1] - nc), ng, nxt))
+
+    if not found:
+        return None
+
+    grid_path = []
+    cur = goal_rc
+    while cur in came_from:
+        grid_path.append(to_ll(*cur))
+        cur = came_from[cur]
+    grid_path.append(to_ll(*start_rc))
+    grid_path.reverse()
+
+    simplified = [grid_path[0]]
+    idx = 0
+    while idx < len(grid_path) - 1:
+        far = idx + 1
+        for test_i in range(len(grid_path) - 1, idx + 1, -1):
+            if not seg_hits_land(grid_path[idx], grid_path[test_i], raw_land_arr):
+                far = test_i
+                break
+        simplified.append(grid_path[far])
+        idx = far
+
+    if simplified[0] != p0 and not seg_hits_land(p0, simplified[0], raw_land_arr):
+        simplified.insert(0, p0)
+    if simplified[-1] != p1 and not seg_hits_land(simplified[-1], p1, raw_land_arr):
+        simplified.append(p1)
+    return simplified
+
+
 def _astar_ocean_path(
     p0: Tuple[float, float],
     p1: Tuple[float, float],
@@ -266,8 +431,11 @@ def _astar_ocean_path(
     buffer_deg: float,
     margin_deg: float = 16.0,
 ) -> Optional[List[Tuple[float, float]]]:
-    import heapq
-    from shapely.geometry import LineString, Point
+    try:
+        import heapq
+        from shapely.geometry import LineString, Point
+    except ImportError:
+        return _astar_ocean_path_raster(p0, p1, geojson_path, buffer_deg, margin_deg=margin_deg)
 
     _, land_prep0 = _get_land_union_deg(geojson_path, buffer_deg=0.0)
     land_geom, land_prep = _get_land_union_deg(geojson_path, buffer_deg=buffer_deg)
@@ -1028,6 +1196,8 @@ def draw_ship_route(R, ctx, it):
                     ts = np.linspace(0.0, 1.0, 28, endpoint=(si == len(merc_pts) - 2))
                     segs.append(merc_pts[si][None, :] * (1.0 - ts[:, None]) + merc_pts[si + 1][None, :] * ts[:, None])
                 smooth_world = np.vstack(segs)
+        except ImportError:
+            pass
         except Exception as _exc:
             logger.warning("[draw_ship_route] gagal memproses geometri spasial: %s", _exc)
             pass

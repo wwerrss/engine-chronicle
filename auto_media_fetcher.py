@@ -158,8 +158,13 @@ def _generate_editorial_fallback(query: str, out_path: str) -> str:
     d.rectangle([28, 28, 772, 772], outline=(212, 175, 55), width=4)
     d.rectangle([44, 44, 756, 756], outline=(90, 100, 120), width=1)
     initials = "".join([w[0].upper() for w in query.split()[:2] if w]) or "AR"
-    font_big = ImageFont.load_default()
-    font_sm = ImageFont.load_default()
+    try:
+        from assets import get_font
+        font_big = get_font("serif_bold", 140)
+        font_sm = get_font("sans_bold", 28)
+    except Exception:
+        font_big = ImageFont.load_default()
+        font_sm = ImageFont.load_default()
     for fname, sz, target in [("PlayfairDisplay-Bold.ttf", 140, "big"), ("Inter-Bold.ttf", 28, "sm")]:
         fp = os.path.join(os.path.dirname(os.path.abspath(__file__)), "assets", "fonts", fname)
         if os.path.isfile(fp):
@@ -176,6 +181,106 @@ def _generate_editorial_fallback(query: str, out_path: str) -> str:
     d.text((400, 540), "CHRONICLE ARCHIVAL RECORD", font=font_sm, fill=(140, 155, 175), anchor="mm")
     im.save(out_path, "JPEG", quality=92)
     return out_path.replace("\\", "/")
+
+
+
+
+def resolve_asset_waterfall(
+    query: str,
+    beat_type: str = "static_photo",
+    media_dir: str = "media",
+    youtube_cache_dir: str = "assets/youtube_cache",
+    keywords: Optional[list] = None,
+    duration: float = 6.0,
+    allow_offline_fallback: bool = True,
+    fetcher: Optional[Any] = None,
+) -> Dict[str, Any]:
+    """
+    Waterfall Hybrid Asset Resolver:
+      1. Cek cache YouTube (`assets/youtube_cache/cache_index.json`).
+      2. Jika beat_type statis/historis (`biography`, `historical_doc`, `static_photo`) -> Wikimedia/Wikipedia.
+      3. Jika beat_type dinamis (`news_broll`, `modern_event`, `non_docu_bg`, `youtube_broll`) atau static gagal -> YouTubeClipFetcher.
+      4. Fallback prosedural/editorial lokal jika offline atau rate-limited.
+    """
+    q = str(query or "").strip()
+    btype = str(beat_type or "static_photo").strip().lower()
+    if not q:
+        return {"kind": "procedural", "path": "", "source_channel": "Procedural", "source_title": ""}
+
+    yt_fetcher = fetcher
+    if yt_fetcher is None:
+        try:
+            from media.youtube_clip_fetcher import YouTubeClipFetcher
+            yt_fetcher = YouTubeClipFetcher(cache_dir=youtube_cache_dir)
+        except Exception as exc:
+            logger.warning("[resolve_asset_waterfall] gagal memuat YouTubeClipFetcher: %s", exc)
+            yt_fetcher = None
+
+    # 1. Existing YouTube cache
+    if yt_fetcher is not None:
+        try:
+            cached = yt_fetcher.lookup_cached_by_query(q, cache_dir=youtube_cache_dir, kind="video")
+            if cached and cached.get("path") and os.path.isfile(cached["path"]):
+                return {
+                    "kind": "video",
+                    "path": cached["path"],
+                    "source_channel": cached.get("source_channel", "YouTube Cache"),
+                    "source_title": cached.get("source_title", q),
+                    "url": cached.get("url", ""),
+                    "start": float(cached.get("start", 0.0)),
+                    "end": float(cached.get("end", duration)),
+                }
+        except Exception as exc:
+            logger.warning("[resolve_asset_waterfall] lookup cache gagal: %s", exc)
+
+    # 2. Static archival photo if beat is static/historical
+    static_types = {"biography", "historical_doc", "static_photo"}
+    if btype in static_types:
+        found_img = fetch_media_for_query(q, media_dir=media_dir, prefer_portrait=(btype == "biography"))
+        if found_img:
+            return {
+                "kind": "image",
+                "path": found_img[0],
+                "source_channel": found_img[1],
+                "source_title": q,
+                "url": "",
+            }
+
+    # 3. Dynamic YouTube B-Roll
+    dynamic_types = {"news_broll", "modern_event", "non_docu_bg", "youtube_broll"}
+    if yt_fetcher is not None and (btype in dynamic_types or btype in static_types):
+        try:
+            seg = yt_fetcher.fetch_video_segment(
+                q,
+                keywords=keywords or [w for w in q.split() if len(w) > 2],
+                duration=duration,
+                cache_dir=youtube_cache_dir,
+            )
+            if seg and seg.get("path"):
+                return {
+                    "kind": "video",
+                    "path": seg["path"],
+                    "source_channel": seg.get("source_channel", "YouTube"),
+                    "source_title": seg.get("source_title", q),
+                    "url": seg.get("url", ""),
+                    "start": float(seg.get("start", 0.0)),
+                    "end": float(seg.get("end", duration)),
+                }
+        except Exception as exc:
+            logger.warning("[resolve_asset_waterfall] YouTubeClipFetcher gagal: %s", exc)
+
+    # 4. Procedural / Editorial fallback
+    if allow_offline_fallback:
+        slug = re.sub(r"[^a-z0-9]+", "_", q.lower()).strip("_")[:32] or "item"
+        fb_path = os.path.join(media_dir, f"archive_{slug}.jpg")
+        return {
+            "kind": "procedural",
+            "path": _generate_editorial_fallback(q, fb_path),
+            "source_channel": "Chronicle Procedural Fallback",
+            "source_title": q,
+            "url": "",
+        }
+    return {"kind": "procedural", "path": "", "source_channel": "Procedural", "source_title": q}
 
 
 def resolve_scene_media(
@@ -220,6 +325,37 @@ def resolve_scene_media(
                     fetched += 1
                     changed = True
                     print(f"             -> FALLBACK LOKAL: {it[path_field]}")
+
+        for bkey in ("youtubeBroll", "videoOverlay"):
+            bitems = sc.get(bkey)
+            if not isinstance(bitems, list):
+                continue
+            for it in bitems:
+                if not isinstance(it, dict):
+                    continue
+                bpath = str(it.get("path") or it.get("src") or "").strip()
+                query = str(it.get("query") or it.get("search") or "").strip()
+                if (bpath and os.path.isfile(bpath)) or not query:
+                    continue
+                btype = str(it.get("beat_type") or ("non_docu_bg" if it.get("mode") == "full_bleed_dim" else "news_broll"))
+                dur = max(2.0, float(it.get("until", sc.get("end", 6.0)) or 6.0) - float(it.get("t", sc.get("start", 0.0)) or 0.0))
+                res = resolve_asset_waterfall(
+                    query,
+                    beat_type=btype,
+                    media_dir=media_dir,
+                    keywords=it.get("keywords"),
+                    duration=min(12.0, dur),
+                    allow_offline_fallback=allow_offline_fallback,
+                )
+                if res.get("kind") == "video" and res.get("path"):
+                    it["path"] = res["path"]
+                    it.setdefault("source_label", res.get("source_channel", "YouTube"))
+                    it.setdefault("source_channel", res.get("source_channel", "YouTube"))
+                    it.setdefault("source_title", res.get("source_title", query))
+                    if res.get("url"):
+                        it.setdefault("url", res["url"])
+                    fetched += 1
+                    changed = True
 
     if changed:
         with open(scene_path, "w", encoding="utf-8") as f:

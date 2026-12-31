@@ -210,7 +210,7 @@ def blend_scope(mode=None, opacity=1.0):
 
 
 def blend_paste(canvas, src, mask, x, y):
-    """Tempel 'src' (gambar RGB seukuran mask, atau tuple warna) lewat 'mask' dengan blend mode aktif."""
+    """Tempel 'src' (gambar RGB/RGBA seukuran mask, atau tuple warna) lewat 'mask' dengan blend mode aktif."""
     fn, op = _BLEND.fn, _BLEND.opacity
     w, h = mask.size
     x0, y0 = max(x, 0), max(y, 0)
@@ -224,6 +224,19 @@ def blend_paste(canvas, src, mask, x, y):
         s = np.array(src[:3], dtype=np.float32)[None, None, :]
     else:
         s = np.asarray(src.crop(box), dtype=np.float32)
+        if s.ndim == 3 and s.shape[2] > 3:
+            s = s[..., :3]
+    if base.ndim == 3 and base.shape[2] == 4:
+        base_rgb = base[..., :3]
+        base_a = base[..., 3:4] / 255.0
+        src_a = m[..., None]
+        out_a = src_a + base_a * (1.0 - src_a)
+        blended = fn(base_rgb, s)
+        comp_rgb = s * (1.0 - base_a) + blended * base_a
+        out_rgb = (base_rgb * base_a * (1.0 - src_a) + comp_rgb * src_a) / np.maximum(out_a, 1e-6)
+        rgba = np.concatenate([np.clip(out_rgb + 0.5, 0, 255), np.clip(out_a * 255.0 + 0.5, 0, 255)], axis=-1)
+        canvas.paste(Image.fromarray(rgba.astype(np.uint8), mode="RGBA"), (x0, y0))
+        return
     out = base + (fn(base, s) - base) * m[..., None]
     canvas.paste(Image.fromarray(np.clip(out + 0.5, 0, 255).astype(np.uint8)), (x0, y0))
 
@@ -747,6 +760,11 @@ class Renderer:
         self._vig = {}
         self._grid_cache = collections.OrderedDict()
         self._base_key, self._base_img = None, None
+        try:
+            from core.gpu_compositor import MapTileCache
+            self._map_tile_cache = MapTileCache()
+        except Exception:
+            self._map_tile_cache = None
         self._area_geo, self._area_cache, self._area_cache_key = {}, {}, None
         self._spr = collections.OrderedDict()
         self._card_cache = {}
@@ -945,6 +963,15 @@ class Renderer:
         return img.copy()
 
     def base_canvas(self, cam, bg, opts):
+        theme_name = self.meta.get("theme") or self.meta.get("style_bible")
+        if bg == "pure_black":
+            return self.black.copy()
+        if bg in ("editorial_slate", "archival_desk", "paper_desk", "dossier_desk", "blueprint_dark", "intel_grid") or (
+            bg == "black" and theme_name
+        ):
+            from core.style_bible import make_editorial_backdrop
+            variant = "editorial_slate" if bg == "black" else bg
+            return make_editorial_backdrop(self.W, self.H, variant=variant, theme_name=str(theme_name or "investigative_arctic")).copy()
         if bg == "blueprint":
             return self.blueprint().copy()
         if bg == "black":
@@ -958,9 +985,56 @@ class Renderer:
         key = cam.key() + (grid_on, round(vstr, 2))
         if key == self._base_key:
             return self._base_img.copy()
+        # GPU High-Res Mercator Map Tile Cache (30x-50x faster animated camera pan/zoom)
+        mtc = getattr(self, "_map_tile_cache", None)
+        if mtc is not None and bool(self.meta.get("gpu_map_cache", True)):
+            sampled = mtc.sample_or_none(cam, grid_on, vstr)
+            if sampled is not None:
+                if grid_on:
+                    sampled.paste(self.grid_rgb, None, self.grid_mask(cam))
+                if vstr > 0:
+                    sampled.paste((0, 0, 0), None, self.vignette(vstr))
+                self._base_key, self._base_img = key, sampled
+                return sampled.copy()
+            # Build a 2x oversampled Mercator tile padded around current camera
+            tw, th = self.W * 2, self.H * 2
+            pad_span = min(355.0, cam.span * 1.95)
+            tile_cam = Cam(cam.cx, cam.cy, pad_span, tw, th)
+            tile_img = self._draw_map_raw(tile_cam)
+            mtc.store(tile_cam, tile_img, grid_on, vstr)
+            sampled = mtc.sample_or_none(cam, grid_on, vstr)
+            if sampled is not None:
+                if grid_on:
+                    sampled.paste(self.grid_rgb, None, self.grid_mask(cam))
+                if vstr > 0:
+                    sampled.paste((0, 0, 0), None, self.vignette(vstr))
+                self._base_key, self._base_img = key, sampled
+                return sampled.copy()
         img = self.draw_map(cam, grid_on, vstr)
         self._base_key, self._base_img = key, img
         return img.copy()
+
+    def _draw_map_raw(self, cam):
+        """Rasterize land/ocean/borders at cam.W x cam.H (tanpa grid/vignette agar bisa di-warp GPU)."""
+        W, H = cam.W, cam.H
+        land = Image.new("L", (W, H), 0)
+        bord = Image.new("L", (W, H), 0)
+        dl, db = ImageDraw.Draw(land), ImageDraw.Draw(bord)
+        w = self.world
+        drawn = []
+        for pi, off in w.visible(cam):
+            scr = self.simplify(w.ext[pi], w.bb[pi], cam, off)
+            pts = scr.ravel().tolist()
+            dl.polygon(pts, fill=255)
+            drawn.append(pts)
+        bw = max(2, int(round(W / 1920.0 * 1.5)))
+        for pts in drawn:
+            db.line(pts + pts[:2], fill=165, width=bw)
+        ocean = self.ocean_tex.resize((W, H), BILINEAR) if self.ocean_tex.size != (W, H) else self.ocean_tex.copy()
+        land_t = self.land_tex.resize((W, H), BILINEAR) if self.land_tex.size != (W, H) else self.land_tex
+        ocean.paste(land_t, (0, 0), land)
+        ocean.paste(self.border_rgb, None, bord)
+        return ocean
 
     def simplify(self, ring, bb, cam, off):
         n = len(ring)
@@ -1664,7 +1738,8 @@ class Renderer:
         k, W, H = self.k, self.W, self.H
         unit = str(it.get("unit", "%"))
         vals = [float(b.get("value", 0)) for b in bars]
-        vmax = float(it.get("max", 100.0 if unit == "%" else max(vals) * 1.15))
+        _auto_max = max(vals) * 1.22 if vals and max(vals) > 0 else 100.0
+        vmax = float(it.get("max", _auto_max if (unit == "%" and max(vals or [0]) < 65.0) else (100.0 if unit == "%" else _auto_max)))
         title = str(it.get("title", ""))
         dur = float(it.get("dur", 1.3))
         ef = self.ent(it, legacy=ease_out)
@@ -1682,7 +1757,7 @@ class Renderer:
         def bar_col(i, b):
             return col(b.get("color"), pal[min(i, len(pal) - 1)])
 
-        if it.get("orient", "h") == "h":
+        if str(it.get("orient", "h")).strip().lower().startswith("h"):
             rowh, gap = int(52 * k), int(26 * k)
             head = int(86 * k) if title else int(34 * k)
             h = head + len(bars) * (rowh + gap) + int(12 * k)
@@ -2045,21 +2120,67 @@ class Renderer:
         return plan
 
     def run_element(self, entry, ctx, it):
-        mode = it.get("blend_mode")
+        it_eval = it
+        mb_vx = 0.0
+        mb_vy = 0.0
+        use_mb = False
+        if isinstance(it, dict) and isinstance(it.get("animation"), dict) and it["animation"]:
+            try:
+                from core.keyframe_engine import resolve_element_transform
+                s_start = float((getattr(ctx, "scene", None) or {}).get("start", 0.0))
+                st = resolve_element_transform(it, t=ctx.t, scene_start=s_start, canvas_w=self.W, canvas_h=self.H, fps=self.fps)
+                it_eval = dict(it)
+                anim = it["animation"]
+                if "position" in anim:
+                    it_eval["pos"] = list(st["position"])
+                if "opacity" in anim:
+                    it_eval["opacity"] = float(st["opacity"])
+                if "scale" in anim:
+                    it_eval["scale"] = float(st["scale"])
+                if "rotation" in anim:
+                    it_eval["rotation"] = float(st["rotation"])
+                mb_vx = float(st.get("vx", 0.0))
+                mb_vy = float(st.get("vy", 0.0))
+                use_mb = bool(it.get("motion_blur", anim.get("motion_blur", False))) and math.hypot(mb_vx, mb_vy) >= 2.5
+            except Exception as _kf_exc:
+                logger.warning("[Renderer.run_element] gagal mengevaluasi keyframe animation: %s", _kf_exc)
+                it_eval = it
+                use_mb = False
+
+        mode = it_eval.get("blend_mode")
         if mode and _ease_key(mode) not in BLEND_MODES:
             self._warn(f"blend_mode tidak dikenal: {mode!r} (tersedia: {', '.join(sorted(BLEND_MODES))})")
             mode = None
         try:
-            op = clamp01(float(it.get("opacity", 1.0)))
+            op = clamp01(float(it_eval.get("opacity", 1.0)))
         except (TypeError, ValueError) as _exc:
             logger.warning("[Renderer.run_element] gagal menjalankan clamp01(): %s", _exc)
             op = 1.0
-        try:
+
+        def _invoke(target_ctx):
             if mode is None and op >= 0.999:
-                entry.handler(self, ctx, it)
+                entry.handler(self, target_ctx, it_eval)
             else:
                 with blend_scope(mode, op):
-                    entry.handler(self, ctx, it)
+                    entry.handler(self, target_ctx, it_eval)
+
+        try:
+            if use_mb:
+                from compositing.blend_modes import apply_motion_blur as _apply_mb
+                orig_canvas = ctx.canvas
+                scratch = Image.new("RGBA", orig_canvas.size, (0, 0, 0, 0))
+                ctx.canvas = scratch
+                try:
+                    _invoke(ctx)
+                finally:
+                    ctx.canvas = orig_canvas
+                blurred = _apply_mb(scratch, dx=mb_vx, dy=mb_vy)
+                if orig_canvas.mode == "RGBA":
+                    orig_canvas.alpha_composite(blurred)
+                else:
+                    orig_canvas.paste(blurred.convert("RGB"), (0, 0), blurred.getchannel("A"))
+            else:
+                _invoke(ctx)
         except Exception as ex:  # noqa: BLE001
             logger.warning("[Renderer.run_element] gagal menjalankan handler(): %s", ex)
             if not getattr(entry, "plugin", getattr(entry, "is_plugin", False)):
@@ -2074,14 +2195,28 @@ class Renderer:
         tr_hit = get_active_transition(_scenes, t) if get_active_transition else None
         if tr_hit is not None:
             idx_a, idx_b, p_tr, tr_cfg = tr_hit
+            sb_start = float(_scenes[idx_b].get('start', t))
+            sb_end = float(_scenes[idx_b].get('end', sb_start + 3.0))
+            # Preroll scene B sedikit ke depan agar elemennya sudah tampak saat crossfade (cegah dip hitam)
+            tb_sample = max(t, sb_start + min(0.42, (sb_end - sb_start) * 0.14))
             fa = self._render_single_scene_t(min(t, float(_scenes[idx_a].get('end', t)) - 1e-4))
-            fb = self._render_single_scene_t(max(t, float(_scenes[idx_b].get('start', t))))
+            fb = self._render_single_scene_t(tb_sample)
             canvas = blend_transition(fa, fb, p_tr, tr_cfg)
         else:
             canvas = self._render_single_scene_t(t)
         if apply_postfx is not None:
             canvas = apply_postfx(canvas, _meta.get('postfx'), t, int(round(t * _fps)))
         canvas = _apply_v3_postfx(locals())
+        # Terapkan Investigative Cinema Color Grade (GPU Tesla T4) bila meta.theme atau meta.cinema_grade aktif
+        _theme_nm = _meta.get('theme') or _meta.get('style_bible')
+        if _theme_nm and _meta.get('cinema_grade', True):
+            try:
+                from core.style_bible import get_style_theme
+                from core.gpu_compositor import gpu_apply_cinema_grade
+                _gcfg = _meta.get('cinema_grade') if isinstance(_meta.get('cinema_grade'), dict) else get_style_theme(_theme_nm).get('grade')
+                canvas = gpu_apply_cinema_grade(canvas, _gcfg, frame_idx=int(round(t * _fps)))
+            except Exception:
+                pass
         return canvas
 
     def _render_single_scene_t(self, t):
@@ -2092,7 +2227,20 @@ class Renderer:
         bm = s.get("basemap", True)
         if bm is False and bg == "map":
             bg = "black"
-        canvas = self.base_canvas(cam, bg, bm if isinstance(bm, dict) else {})
+        if bg in ("map_3d", "cinema_map", "relief_3d"):
+            from plugins.cinema_map_v2 import render_cinema_map_v10
+            m3_cfg = dict(bm) if isinstance(bm, dict) else {}
+            if isinstance(s.get("map3d_cfg"), dict):
+                m3_cfg.update(s["map3d_cfg"])
+            canvas = render_cinema_map_v10(
+                W=self.W, H=self.H, it=m3_cfg, t=t,
+                t0=float(s.get("start", 0.0)), until=float(s.get("end", t + 8.0)),
+                ctx_cam=cam,
+            )
+            if canvas.mode != self.black.mode:
+                canvas = canvas.convert(self.black.mode)
+        else:
+            canvas = self.base_canvas(cam, bg, bm if isinstance(bm, dict) else {})
         send = s["end"]
         ctx = FrameCtx(self, canvas, cam, cam.key(), t, send, s)
         self.ctx = ctx
@@ -2118,8 +2266,8 @@ class Renderer:
 # ============================================================================
 # ELEMEN BAWAAN -> didaftarkan ke ELEMENT_REGISTRY (kode gambarnya tetap metode Renderer di atas)
 # ============================================================================
-SCENE_KEYS = {"start", "end", "bg", "basemap", "cam", "caption", "fade_in", "fade_out", "easing", "parallax",
-              "portrait", "landscape"}
+SCENE_KEYS = {"start", "end", "bg", "basemap", "cam", "caption", "captions", "fade_in", "fade_out",
+              "easing", "parallax", "portrait", "landscape", "transition_out", "sfx", "visual_beats", "postfx", "lang"}
 
 SCHEMA_COMMON = {
     "t | t0 | start": "detik ABSOLUT elemen muncul (dihitung dari awal video, bukan awal scene)",
@@ -2320,66 +2468,11 @@ def print_schema(fmt="text"):
     print(("" if md else "  ") + ", ".join(d["blend_mode"]))
 
 
-# ============================================================================
-# SCENE CONTOH v2 (--init) & SAFE-ZONE
-# ============================================================================
-def v2_showcase_scenes(t0=0.0):
-    """Dua scene yang memperagakan fitur v2 Fase 1: easing/spring, parallax z_depth, blend_mode, cam easing."""
-    a0, a1, b1 = t0, t0 + 10.0, t0 + 20.0
-    scene_a = {
-        "start": a0, "end": a1, "bg": "map",
-        "cam": {"from": [100.0, 0.0, 60.0], "to": [106.8, -6.2, 18.0], "easing": "easeOutCubic"},
-        "region": [{"country": "Indonesia", "t": a0 + 1.0, "style": "pop", "color": "#e63946", "label": "Indonesia"}],
-        # overprint: kuning di-MULTIPLY di atas merah -> tinta menyatu (lebih gelap), bukan menimpa
-        "zones": [{"bbox": [106.2, -7.8, 108.6, -6.6], "t": a0 + 3.0, "style": "tint", "color": "#ffd60a",
-                   "blend_mode": "multiply"}],
-        "text": [{"t": a0 + 0.6, "text": "Easing *snap-and-settle*", "pos": [0.5, 0.12], "size": 62,
-                  "easing": "snap", "enterDist": 60}],
-        "docCard": [{"t": a0 + 2.0, "pos": [0.24, 0.56], "w": 600, "z_depth": 2.0, "easing": "spring",
-                     "portrait": {"pos": [0.5, 0.58], "w": 560},
-                     "header": "PARALLAX 2.5D", "year": "z=2.0", "title": "Kartu *depan*",
-                     "lines": ["Saat kamera bergeser, kartu ber-*z_depth* tinggi bergerak lebih jauh daripada peta."],
-                     "source": "CONTOH v2", "stamp": "Arsip"}],
-        "number": [{"t": a0 + 4.0, "from": 0, "to": 87, "suffix": "%", "pos": [0.78, 0.66], "size": 120,
-                    "z_depth": 1.0, "label": "angka dengan *easeOutExpo*",
-                    "portrait": {"pos": [0.5, 0.36], "size": 110}}],
-        "caption": [{"t": a0 + 0.5, "until": a1 - 0.3, "text": "Kamera, kartu, dan angka memakai *easing* baru"}],
-    }
-    scene_b = {
-        "start": a1, "end": b1, "bg": "blueprint",
-        "text": [{"t": a1 + 0.4, "text": "Spring, bezier & blend *screen*", "pos": [0.5, 0.10], "size": 58,
-                  "portrait": {"pos": [0.5, 0.12], "size": 50}},
-                 {"t": a1 + 1.0, "text": "SCREEN 70%", "pos": [0.5, 0.235], "size": 90, "color": "#ffd60a",
-                  "blend_mode": "screen", "opacity": 0.7, "easing": [0.2, 0.9, 0.2, 1.0],
-                  "portrait": {"pos": [0.5, 0.20], "size": 80}}],
-        "docCard": [{"t": a1 + 1.4, "pos": [0.5, 0.52], "w": 700, "easing": "easeOutBack",
-                     "portrait": {"pos": [0.5, 0.37], "w": 560},
-                     "header": "EASING easeOutBack", "year": "cetak biru", "title": "Meluncur lalu *mengendap*",
-                     "lines": ["Kartu masuk cepat, melewati titik akhir sedikit, lalu mengendap halus."],
-                     "source": "CONTOH v2", "stamp": "Cetak"}],
-        "flow": [{"t": a1 + 3.0, "easing": "snap", "stagger": 0.5,
-                  "portrait": {"nodes": [{"id": "a", "text": "Easing", "pos": [0.5, 0.50], "w": 300, "h": 70},
-                                         {"id": "b", "text": "Parallax", "pos": [0.5, 0.57], "w": 300, "h": 70, "hl": True},
-                                         {"id": "c", "text": "Blend", "pos": [0.5, 0.64], "w": 300, "h": 70},
-                                         {"id": "d", "text": "Plugin", "pos": [0.5, 0.71], "w": 300, "h": 70}]},
-                  "nodes": [{"id": "a", "text": "Easing", "pos": [0.16, 0.80]},
-                            {"id": "b", "text": "Parallax", "pos": [0.38, 0.80], "hl": True},
-                            {"id": "c", "text": "Blend", "pos": [0.60, 0.80]},
-                            {"id": "d", "text": "Plugin", "pos": [0.82, 0.80]}],
-                  "edges": [["a", "b"], ["b", "c"], ["c", "d"]]}],
-        "caption": [{"t": a1 + 0.5, "until": b1 - 0.3, "text": "Elemen baru bisa datang dari *plugins/* tanpa mengedit inti"}],
-    }
-    return [scene_a, scene_b]
-
-
 def build_init_scene():
-    """Demo lama (utuh) + showcase v2 + satu scene contoh untuk SETIAP elemen terdaftar yang punya 'example'
-    dan belum dipakai demo (otomatis mencakup elemen dari plugins/)."""
+    """Bangun templat scene universal + contoh elemen terdaftar (otomatis mencakup plugins/)."""
     import copy
-    data = demo_scene()
+    data = universal_starter_scene()
     end = max(float(s.get("end", 0)) for s in data["scenes"])
-    data["scenes"] += v2_showcase_scenes(end)
-    end += 20.0
     used = set()
     for s in data["scenes"]:
         used.update(s.keys())
@@ -2390,8 +2483,8 @@ def build_init_scene():
         for key in ("t", "t0", "start", "until", "t1", "end"):
             if key in ex:
                 ex[key] = float(ex[key]) + end
-        data["scenes"].append({"start": end, "end": end + 8.0, "bg": "blueprint", e.name: [ex],
-                               "caption": [{"t": end + 0.4, "until": end + 7.6, "text": f"Plugin: *{e.name}*"}]})
+        data["scenes"].append({"start": end, "end": end + 8.0, "bg": "dark_grid", e.name: [ex],
+                               "caption": [{"t": end + 0.4, "until": end + 7.6, "text": f"Elemen: *{e.name}*"}]})
         end += 8.0
     return data
 
@@ -2430,57 +2523,50 @@ def draw_safe_zone(img):
 
 
 # ============================================================================
-# SCENE CONTOH (--init)
+# TEMPLAT STARTER UNIVERSAL (--init)
 # ============================================================================
-def demo_scene():
+def universal_starter_scene():
     return {
-        "meta": {"title": "Perang Dingin Baterai (contoh)", "fps": 30, "width": 1920, "height": 1080,
-                 "audio": "assets/demo/bed_8s.wav", "out": "output_dokumenter.mp4", "locale": "id",
-                 "fade_in": 0.8, "fade_out": 1.2, "vignette": 0.78},
+        "meta": {
+            "title": "Universal Documentary Starter",
+            "fps": 30,
+            "width": 1920,
+            "height": 1080,
+            "out": "output_dokumenter.mp4",
+            "locale": "id",
+            "fade_in": 0.6,
+            "fade_out": 0.8,
+            "vignette": 0.72,
+        },
         "scenes": [
-            {"start": 0, "end": 9, "bg": "map",
-             "cam": {"from": [20, 25, 330], "to": [105, 30, 110]},
-             "region": [{"country": "China", "t": 2.2, "style": "pop", "color": "#e63946", "label": "Tiongkok"}],
-             "caption": [{"t": 0.4, "until": 4.2, "text": "Perang berikutnya tidak diperebutkan dengan *minyak*..."},
-                         {"t": 4.4, "until": 8.8, "text": "...melainkan dengan *baterai*."}]},
-            {"start": 9, "end": 19, "bg": "map",
-             "cam": {"to": [114, 12, 80]},
-             "region": [{"country": "Indonesia", "t": 10, "style": "glow", "color": "#ffd60a", "label": "Indonesia"}],
-             "markerCircle": [{"lonlat": [121.9, -2.8], "t": 12, "color": "yellow", "r": 62, "label": "Morowali"}],
-             "route": [{"from": [121.9, -2.8], "to": [121.5, 31.2], "t": 13.5, "dur": 2.6, "color": "#ffd60a",
-                        "curve": 0.2, "label": "Nikel olahan"}],
-             "caption": [{"t": 10, "until": 14, "text": "Nikel Indonesia mengalir ke *pabrik-pabrik* Tiongkok"},
-                         {"t": 14.2, "until": 18.8, "text": "dan kembali sebagai *baterai* mobil listrik."}]},
-            {"start": 19, "end": 28, "bg": "map",
-             "cam": {"to": [-85, 38, 70]},
-             "region": [{"country": "USA", "t": 20, "style": "tint", "color": "#3b82f6", "label": "Amerika Serikat"}],
-             "docCard": [{"t": 21, "pos": "right", "w": 600, "tilt": -2.5, "header": "38.90N 77.04W",
-                          "year": "2022", "title": "Kebijakan *baterai*",
-                          "lines": ["Insentif pajak hanya untuk mobil dengan *mineral dari negara mitra*.",
-                                    "Rantai pasok harus pindah ke *Amerika Utara*."],
-                          "source": "ARSIP CONTOH", "stamp": "Arsip"}],
-             "caption": [{"t": 21, "until": 27.5, "text": "Washington menjawab dengan *aturan* baru"}]},
-            {"start": 28, "end": 38, "bg": "blueprint",
-             "text": [{"t": 28.4, "text": "Rantai *pasok* baterai", "pos": [0.5, 0.14], "size": 66}],
-             "flow": [{"t": 29, "stagger": 0.6,
-                       "nodes": [{"id": "a", "text": "Tambang\nNikel", "pos": [0.12, 0.45]},
-                                 {"id": "b", "text": "Smelter\nHPAL", "pos": [0.31, 0.45], "hl": True},
-                                 {"id": "c", "text": "Prekursor\nKatoda", "pos": [0.50, 0.45]},
-                                 {"id": "d", "text": "Sel\nBaterai", "pos": [0.69, 0.45]},
-                                 {"id": "e", "text": "Mobil\nListrik", "pos": [0.88, 0.45]}],
-                       "edges": [["a", "b"], ["b", "c"], ["c", "d"], ["d", "e"]]}],
-             "number": [{"t": 33, "from": 0, "to": 80, "suffix": "%", "label": "kapasitas *sel baterai* (data contoh)",
-                         "pos": [0.5, 0.74], "size": 130}],
-             "caption": [{"t": 29, "until": 37.5, "text": "Setiap mata rantai adalah *titik tekan* geopolitik"}]},
-            {"start": 38, "end": 48, "bg": "map",
-             "cam": {"from": [-65, -22, 40], "to": [-67, -23, 26]},
-             "zones": [{"countries": ["Chile", "Argentina", "Bolivia"], "t": 39, "style": "tint", "color": "#2dd4bf",
-                        "label": "Segitiga Litium"}],
-             "barChart": [{"t": 41, "title": "Pangsa pemurnian (data contoh)", "unit": "%", "max": 100,
-                           "pos": [0.78, 0.46], "w": 760,
-                           "bars": [{"label": "Tiongkok", "value": 68}, {"label": "Chili", "value": 14},
-                                    {"label": "Argentina", "value": 8}, {"label": "Lainnya", "value": 10}]}],
-             "caption": [{"t": 39, "until": 47.5, "text": "Dan *litium* menentukan siapa yang unggul"}]},
+            {
+                "start": 0.0,
+                "end": 6.0,
+                "bg": "studio_paper",
+                "maskedTitle": [{
+                    "t": 0.2, "until": 5.6,
+                    "eyebrow": "DOKUMENTER UNIVERSAL",
+                    "title": "Templat Produksi Awal",
+                    "subtitle": "Ganti skrip atau pakai core/smart_director_v2.py",
+                    "pos": [0.08, 0.28],
+                }],
+                "caption": [{"t": 0.4, "until": 5.6, "text": "Setiap elemen *dokumenter* siap dikustomisasi"}],
+            },
+            {
+                "start": 6.0,
+                "end": 12.0,
+                "bg": "map",
+                "cam": {"from": [20.0, 20.0, 140.0], "to": [10.0, 32.0, 65.0], "easing": "easeOutCubic"},
+                "zones": [{"bbox": [-10.0, 35.0, 25.0, 55.0], "t": 6.8, "style": "tint", "color": "#2dd4bf", "label": "Area Fokus"}],
+                "caption": [{"t": 6.5, "until": 11.5, "text": "Peta global mendukung *lokasi* mana pun di dunia"}],
+            },
+            {
+                "start": 12.0,
+                "end": 18.0,
+                "bg": "dark_grid",
+                "number": [{"t": 12.4, "until": 17.5, "from": 0, "to": 100, "suffix": "%", "label": "skala *universal* lintas topik", "pos": [0.5, 0.46], "size": 140}],
+                "caption": [{"t": 12.5, "until": 17.5, "text": "Mendukung sains, sejarah, hingga *geopolitik*"}],
+            },
         ],
     }
 
@@ -2516,7 +2602,7 @@ def _apply_v3_postfx(local_vars):
         meta = getattr(R, "meta", None) or (R.data.get("meta", {}) if hasattr(R, "data") else {})
         if not meta:
             return canvas
-        if any(meta.get(k) for k in ("dof", "bloom", "halation", "grade", "lut", "lut_style", "film_grain", "v5_grain", "chromatic_aberration")):
+        if any(meta.get(k) for k in ("dof", "bloom", "halation", "grade", "lut", "lut_style", "film_grain", "v5_grain", "chromatic_aberration", "tracked_vignette", "paper_texture", "vignette_overlay")):
             from compositing.postfx_engine import run_cinematic_postfx
             fps = int(getattr(R, "fps", meta.get("fps", 30)))
             base_dir = getattr(R, "base_dir", ".")
@@ -2598,9 +2684,8 @@ __all__ = [
     "SCHEMA_GLOBAL",
     "schema_data",
     "print_schema",
-    "v2_showcase_scenes",
     "build_init_scene",
+    "universal_starter_scene",
     "draw_safe_zone",
-    "demo_scene",
     "_apply_v3_postfx",
 ]

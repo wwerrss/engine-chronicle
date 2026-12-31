@@ -94,13 +94,13 @@ def draw_city_pin(R, ctx, it):
     stem_h = float(it.get("stem", 32.0)) * k
     grow = ease_out(clamp01((t - t0) / 0.45))
 
-    f_name = _cin_font("sans", int(14.5 * k))
-    f_sub = _cin_font("mono", int(11.0 * k))
+    f_name = _cin_font("sans", int(26.0 * k))
+    f_sub = _cin_font("mono", int(19.0 * k))
     tw = max(int(f_name.getlength(name)) if name else 0, int(f_sub.getlength(sub)) if sub else 0)
-    pad_x = int(10 * k)
-    pad_y = int(5 * k)
+    pad_x = int(16 * k)
+    pad_y = int(9 * k)
     bw = max(int(48 * k), tw + pad_x * 2)
-    bh = pad_y * 2 + (int(17 * k) if name else 0) + (int(14 * k) if sub else 0)
+    bh = pad_y * 2 + (int(32 * k) if name else 0) + (int(24 * k) if sub else 0)
 
     cur_stem = stem_h * grow
     candidates = [
@@ -167,7 +167,7 @@ def draw_city_pin(R, ctx, it):
         ty = ry + pad_y - int(1 * k)
         if name:
             dr.text((rx + pad_x, ty), name, font=f_name, fill=(250, 252, 255, 255))
-            ty += int(17 * k)
+            ty += int(32 * k)
         if sub:
             dr.text((rx + pad_x, ty), sub, font=f_sub, fill=accent + (240,))
 

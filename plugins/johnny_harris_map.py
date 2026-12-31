@@ -117,25 +117,13 @@ def _render_paper_basemap(cam, W: int, H: int, style: str, relief_strength: floa
     shade_rim = np.sin(math.radians(55.0)) * np.cos(np.arctan(slope * 0.7)) + np.cos(math.radians(55.0)) * np.sin(np.arctan(slope * 0.7)) * np.cos(math.radians(45.0) - aspect)
     shade = np.clip(shade * 0.82 + shade_rim * 0.25, 0.22, 1.42)
 
-    # Palet warna peta kertas Johnny Harris
-    if style == "dark_atlas":
-        ocean_rgb = np.array([22.0, 32.0, 42.0], dtype=np.float32)
-        land_low = np.array([58.0, 54.0, 48.0], dtype=np.float32)
-        land_high = np.array([128.0, 106.0, 74.0], dtype=np.float32)
-        peak_rgb = np.array([210.0, 185.0, 138.0], dtype=np.float32)
-        coast_col = (145, 165, 175, 130)
-    elif style == "blueprint_paper":
-        ocean_rgb = np.array([20.0, 48.0, 82.0], dtype=np.float32)
-        land_low = np.array([38.0, 84.0, 132.0], dtype=np.float32)
-        land_high = np.array([76.0, 138.0, 186.0], dtype=np.float32)
-        peak_rgb = np.array([196.0, 228.0, 250.0], dtype=np.float32)
-        coast_col = (180, 225, 255, 150)
-    else:  # parchment (Johnny Harris signature warm paper)
-        ocean_rgb = np.array([178.0, 198.0, 204.0], dtype=np.float32)
-        land_low = np.array([235.0, 224.0, 200.0], dtype=np.float32)
-        land_high = np.array([198.0, 172.0, 134.0], dtype=np.float32)
-        peak_rgb = np.array([248.0, 242.0, 230.0], dtype=np.float32)
-        coast_col = (95, 86, 72, 160)
+    # Palet warna peta kertas dokumenter (Map 2: parchment warm archival)
+    style = "parchment"
+    ocean_rgb = np.array([174.0, 196.0, 204.0], dtype=np.float32)
+    land_low = np.array([237.0, 226.0, 201.0], dtype=np.float32)
+    land_high = np.array([196.0, 168.0, 128.0], dtype=np.float32)
+    peak_rgb = np.array([248.0, 242.0, 230.0], dtype=np.float32)
+    coast_col = (84, 74, 60, 175)
 
     # Interpolasi ketinggian daratan (lowland -> mountain -> alpine peak)
     t_mid = np.clip(elev / 0.52, 0.0, 1.0)[..., None]
@@ -212,32 +200,55 @@ def _render_paper_basemap(cam, W: int, H: int, style: str, relief_strength: floa
 @register_element(
     "paperMap",
     z_index=5,
-    doc="Peta kertas taktil ala Johnny Harris dengan relief pegunungan 3D, kontur pantai, lipatan kertas & kompas.",
+    doc="Map 2 (Default Dokumenter): Peta kertas taktil parchment dengan relief 3D, batas negara, graticule, rute, kota, & kompas.",
     schema={
-        "style": "parchment | dark_atlas | blueprint_paper (default parchment)",
+        "style": "parchment (default & satu-satunya gaya aktif)",
         "relief": "kekuatan hillshade pegunungan 0.0..2.5 (default 1.35)",
         "folds": "tampilkan garis lipatan peta kertas (default true)",
         "compass": "tampilkan kompas mawar di sudut (default true)",
-        "opacity": "opasitas lapisan peta kertas (default 0.96)",
+        "borders": "tampilkan batas negara (default true)",
+        "graticule": "tampilkan garis lintang/bujur halus (default true)",
+        "cities": "daftar kota [{'name','lon','lat'}] atau True untuk kota strategis",
+        "routes": "daftar rute [{'from':[lon,lat],'to':[lon,lat]}]",
+        "opacity": "opasitas lapisan peta kertas (default 0.97)",
     },
 )
 def draw_paper_map(R, ctx, it):
+    from maps.map_tools_connector import (
+        draw_connected_cities,
+        draw_connected_routes,
+        draw_country_borders,
+        draw_graticule_overlay,
+        draw_soft_vignette,
+    )
     t = ctx.t
     t0 = get_t(it, ctx.scene.get("start", 0.0))
     until = get_until(it, ctx.send)
     if t < t0 or t >= until:
         return
 
-    a = env(t, t0, until, float(it.get("fade_in", 0.25)), float(it.get("fade_out", 0.25))) * float(it.get("opacity", 0.96))
+    a = env(t, t0, until, float(it.get("fade_in", 0.25)), float(it.get("fade_out", 0.25))) * float(it.get("opacity", 0.97))
     if a <= 0.01:
         return
 
-    style = str(it.get("style", "parchment")).lower().strip()
+    style = "parchment"
     relief = float(it.get("relief", 1.35))
-    folds = bool(it.get("folds", False))
+    folds = bool(it.get("folds", True))
     compass = bool(it.get("compass", True))
 
     img = _render_paper_basemap(ctx.cam, R.W, R.H, style, relief, folds, compass)
+    if it.get("graticule", True):
+        img = draw_graticule_overlay(img, ctx.cam, step_deg=15.0, line_rgba=(88, 76, 62, 34))
+    if it.get("borders", True):
+        img = draw_country_borders(img, R, ctx.cam, border_rgba=(78, 66, 54, 125), width_px=max(1, int(round(1.2 * R.k))))
+    if it.get("routes"):
+        dur = max(0.2, until - t0)
+        prog = min(1.0, (t - t0) / min(dur, float(it.get("route_dur", 1.5))))
+        img = draw_connected_routes(img, ctx.cam, it.get("routes"), progress=prog, route_rgba=(185, 48, 38, 225), width_px=max(2, int(round(2.5 * R.k))))
+    if it.get("cities"):
+        img = draw_connected_cities(img, ctx.cam, it.get("cities"), accent_rgba=(185, 48, 38, 235), text_rgba=(42, 34, 28, 240), font=get_font("mono", max(11, int(12 * R.k))))
+    img = draw_soft_vignette(img, strength=float(it.get("vignette", 0.16)))
+
     spr = Sprite(img, 0)
     blit(ctx.canvas, spr, 0.0, 0.0, a, 1.0)
 

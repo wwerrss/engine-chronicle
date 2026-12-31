@@ -362,8 +362,12 @@ def apply_color_grade(
         cfg.update(overrides)
 
     lut_path = cfg.get("lut") or cfg.get("lut_path")
+    kodak_amt = float(cfg.get("kodak_2383", 0.0) or 0.0)
+    shot_stats = cfg.get("shot_match_stats")
     is_identity = (
         not lut_path
+        and kodak_amt <= 1e-4
+        and not shot_stats
         and abs(float(cfg.get("exposure", 0.0))) < 1e-4
         and abs(float(cfg.get("contrast", 1.0)) - 1.0) < 1e-4
         and abs(float(cfg.get("saturation", 1.0)) - 1.0) < 1e-4
@@ -410,6 +414,12 @@ def apply_color_grade(
         lin = tone_map_aces(lin)
     elif tmap == "agx":
         lin = tone_map_agx(lin)
+
+    if kodak_amt > 1e-4:
+        lin = apply_kodak_2383(lin, strength=kodak_amt)
+
+    if isinstance(shot_stats, dict) and shot_stats:
+        lin = auto_shot_match(lin, target_stats=shot_stats)
 
     srgb_out = linear_to_srgb(lin)
 

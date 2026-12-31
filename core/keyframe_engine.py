@@ -606,43 +606,20 @@ def apply_motion_blur(
 ) -> Image.Image:
     """
     Terapkan directional motion blur berbasis kecepatan vektor (vx, vy) piksel/frame.
-    Otomatis dilewati jika kecepatan < 1.5 px/frame agar zero-overhead pada elemen diam.
+    Mendelegasikan ke compositing.blend_modes.apply_motion_blur agar tidak ada duplikasi logika.
     """
-    scale = clamp01(float(shutter_angle) / 360.0)
-    dx = float(vx) * scale
-    dy = float(vy) * scale
-    speed = math.hypot(dx, dy)
-
-    if speed < 1.5 or samples <= 1:
+    try:
+        from compositing.blend_modes import apply_motion_blur as _bm_motion_blur
+        return _bm_motion_blur(
+            img,
+            dx=float(vx),
+            dy=float(vy),
+            shutter_deg=float(shutter_angle),
+            samples=int(samples),
+            threshold_px=1.5,
+        )
+    except Exception:
         return img
-
-    n_samples = max(3, min(15, int(samples)))
-    arr = np.asarray(img, dtype=np.float32)
-    h, w = arr.shape[:2]
-    acc = np.zeros_like(arr, dtype=np.float32)
-
-    for i in range(n_samples):
-        frac = (i / (n_samples - 1)) - 0.5  # -0.5 .. +0.5 shutter window
-        sx = int(round(dx * frac))
-        sy = int(round(dy * frac))
-
-        shifted = np.zeros_like(arr)
-        src_x0 = max(0, -sx)
-        src_x1 = min(w, w - sx)
-        dst_x0 = max(0, sx)
-        dst_x1 = dst_x0 + (src_x1 - src_x0)
-
-        src_y0 = max(0, -sy)
-        src_y1 = min(h, h - sy)
-        dst_y0 = max(0, sy)
-        dst_y1 = dst_y0 + (src_y1 - src_y0)
-
-        if src_x1 > src_x0 and src_y1 > src_y0:
-            shifted[dst_y0:dst_y1, dst_x0:dst_x1] = arr[src_y0:src_y1, src_x0:src_x1]
-        acc += shifted
-
-    out = np.clip(acc / float(n_samples), 0.0, 255.0).astype(np.uint8)
-    return Image.fromarray(out)
 
 
 # ==============================================================================

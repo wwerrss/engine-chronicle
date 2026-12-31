@@ -135,6 +135,50 @@ STYLE_PRESETS: Dict[str, Dict[str, Any]] = {
         },
         "posterize_fps": 0,
     },
+    "motion_bro": {
+        "description": "Motion Bro Studio: tipografi Montserrat modern, transisi whip-zoom, ikon vektor SVG & HUD.",
+        "accent": "#38BDF8",
+        "accent_alt": "#F59E0B",
+        "region_fill": "#0284C7",
+        "region_outline": "#E0F2FE",
+        "font_heading": "assets/motion_bro/fonts/Montserrat-Black.ttf",
+        "font_body": "assets/motion_bro/fonts/Lato-Regular.ttf",
+        "meta": {
+            "vignette": 0.12,
+            "font_heading": "assets/motion_bro/fonts/Montserrat-Black.ttf",
+            "font_body": "assets/motion_bro/fonts/Lato-Regular.ttf",
+            "bgm": "assets/bgm/tech_minimal.wav",
+            "postfx": {
+                "paper_texture": False,
+                "grain": 0.006,
+                "vignette": 0.12,
+                "vignette_flicker": 0.0,
+            },
+        },
+        "posterize_fps": 0,
+    },
+    "vintage_dossier": {
+        "description": "Vintage Dossier Desk (RANAsVFX): meja arsip #15120f, kertas perkamen, pita sensor Courier Prime & stempel merah #b8262b.",
+        "accent": "#B8262B",
+        "accent_alt": "#EFE6D2",
+        "region_fill": "#A82C28",
+        "region_outline": "#F1E9D6",
+        "font_heading": "assets/vintage_dossier/fonts/CourierPrime-Bold.ttf",
+        "font_body": "assets/vintage_dossier/fonts/CourierPrime-Regular.ttf",
+        "meta": {
+            "vignette": 0.32,
+            "font_heading": "assets/vintage_dossier/fonts/CourierPrime-Bold.ttf",
+            "font_body": "assets/vintage_dossier/fonts/CourierPrime-Regular.ttf",
+            "bgm": "assets/bgm/investigative_tension.wav",
+            "postfx": {
+                "paper_texture": True,
+                "grain": 0.016,
+                "vignette": 0.32,
+                "vignette_flicker": 0.012,
+            },
+        },
+        "posterize_fps": 0,
+    },
 }
 
 
@@ -151,3 +195,25 @@ def apply_style_preset(scene_doc: Dict[str, Any], style: str = "johnny_harris") 
             clip.setdefault("posterize_fps", cfg["posterize_fps"])
             clip.setdefault("hl_color", cfg["accent"])
     return scene_doc
+
+
+# --- Chronicle V5 Preset: Adaptasi 45 Cinematic 4K Shot Library + Style Bible ---
+STYLE_PRESETS["cinema_4k"] = {
+    "description": "Cinema 4K Documentary: pencahayaan dramatis kontras tinggi, halation halus, grain minimal, dan depth layering.",
+    "accent": "#55D6C2",
+    "accent_alt": "#F4B942",
+    "region_fill": "#1E3A5F",
+    "region_outline": "#A8E6CF",
+    "meta": {
+        "vignette": 0.22,
+        "postfx": {
+            "paper_texture": False,
+            "grain": 0.008,
+            "vignette": 0.22,
+            "vignette_flicker": 0.003,
+        },
+        "halation": {"threshold": 0.82, "intensity": 0.18, "radius": 12.0},
+        "chromatic_aberration": 0.30,
+    },
+    "posterize_fps": 0,
+}

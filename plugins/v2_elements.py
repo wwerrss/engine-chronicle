@@ -200,12 +200,7 @@ def _rounded_mask(w, h, r):
         "kenBurns": "{scale:[1.0,1.08], pan:[dx,dy], easing:'linear'}",
         "until": "detik akhir tampil",
     },
-    example={
-        "src": "assets/demo/saksi_1985.jpg", "t": 1.0, "until": 7.0, "pos": [0.72, 0.46],
-        "w": 600, "frame": "archive", "tilt": 2.0, "effects": ["halftone"],
-        "kenBurns": {"scale": [1.0, 1.07], "pan": [0, -10], "easing": "linear"},
-        "source": "ARSIP DOKUMENTASI",
-    },
+    example=None,
 )
 def draw_image(R, ctx, it):
     canvas, t = ctx.canvas, ctx.t
@@ -225,33 +220,44 @@ def draw_image(R, ctx, it):
         d.text((32, 180), f"[IMG: {os.path.basename(str(it['src']))}]", fill=INK + (255,), font=get_font("mono_bold", 24))
 
     k = R.k
-    w = int(float(it.get("w", 640)) * k)
-    aspect = src_img.height / max(1, src_img.width)
-    h = int(float(it.get("h")) * k) if it.get("h") else max(24, int(w * aspect))
     frame = str(it.get("frame", "clean")).lower()
-    tilt = float(it.get("tilt", -2.0 if frame == "archive" else 0.0))
+    aspect = src_img.height / max(1, src_img.width)
+    max_w = int(R.W * (1.0 if frame == "fullscreen" else 0.84))
+    max_h = int(R.H * (1.0 if frame == "fullscreen" else 0.70))
+    w = int(float(it.get("w", 1100)) * k)
+    h = int(float(it.get("h")) * k) if it.get("h") else max(24, int(w * aspect))
+    # Auto-fit agar foto 1:1 / potret tidak pernah meluap keluar kanvas 16:9
+    if not it.get("allow_overflow", False) and (w > max_w or h > max_h):
+        scale_fit = min(max_w / max(1, w), max_h / max(1, h))
+        w = max(48, int(round(w * scale_fit)))
+        h = max(48, int(round(h * scale_fit)))
+    tilt = float(it.get("tilt", -1.2 if frame == "archive" else 0.0))
     effects = [str(e).lower() for e in (it.get("effects") or [])]
     source = it.get("source")
 
-    # Ken Burns (crop + zoom + pan halus)
+    # Ken Burns sub-piksel pada GPU Tesla T4 (mendukung kenBurns: true maupun dict)
     kb = it.get("kenBurns")
+    if kb is True:
+        kb = {"scale": [1.0, 1.09], "pan": [0.0, 0.0], "easing": "easeInOutCubic"}
     if isinstance(kb, dict):
         dur_kb = max(0.01, until - t0)
         u = clamp01((t - t0) / dur_kb)
-        ef_kb = make_easing(kb.get("easing", "linear")) or (lambda x: x)
+        ef_kb = make_easing(kb.get("easing", "easeInOutCubic")) or (lambda x: x)
         p = ef_kb(u)
-        sc_range = kb.get("scale", [1.0, 1.06])
+        sc_range = kb.get("scale", [1.0, 1.09])
         sc_kb = lerp(float(sc_range[0]), float(sc_range[1]), p)
         pan = kb.get("pan", [0.0, 0.0])
-        px_off = float(pan[0]) * k * p
-        py_off = float(pan[1]) * k * p
-        iw, ih = max(1, int(w * sc_kb)), max(1, int(h * sc_kb))
-        resized = src_img.resize((iw, ih), BILINEAR)
-        cx0 = int((iw - w) * 0.5 - px_off)
-        cy0 = int((ih - h) * 0.5 - py_off)
-        cx0 = max(0, min(iw - w, cx0))
-        cy0 = max(0, min(ih - h, cy0))
-        img = resized.crop((cx0, cy0, cx0 + w, cy0 + h))
+        cx_n = 0.5 + (float(pan[0]) / max(1.0, float(R.W))) * p
+        cy_n = 0.5 + (float(pan[1]) / max(1.0, float(R.H))) * p
+        try:
+            from core.gpu_compositor import gpu_ken_burns
+            img = gpu_ken_burns(src_img.convert("RGB"), cx_n, cy_n, sc_kb, w, h, cache_key=("img_kb", path)).convert("RGBA")
+        except Exception:
+            iw, ih = max(1, int(w * sc_kb)), max(1, int(h * sc_kb))
+            resized = src_img.resize((iw, ih), BILINEAR)
+            cx0 = max(0, min(iw - w, int((iw - w) * 0.5)))
+            cy0 = max(0, min(ih - h, int((ih - h) * 0.5)))
+            img = resized.crop((cx0, cy0, cx0 + w, cy0 + h))
     else:
         img = R.assets.cached(("img_res", path, w, h), lambda: src_img.resize((w, h), LANCZOS))
 
@@ -262,18 +268,19 @@ def draw_image(R, ctx, it):
     pad_sh = int(28 * k)
     if frame == "archive":
         pad = int(18 * k)
-        bot = int(52 * k) if source else int(24 * k)
+        bot = int(20 * k)
         bw, bh = w + 2 * pad, h + pad + bot
-        paper = R.assets.paper(bw, bh, edge=18 * k, seed=7).convert("RGBA")
-        paper.alpha_composite(img, (pad, pad))
-        if source:
-            sf = get_font("mono", int(18 * k))
-            ImageDraw.Draw(paper).text((pad, h + pad + int(14 * k)), str(source), fill=(90, 86, 78, 255), font=sf)
-        out = Image.new("RGBA", (bw + 2 * pad_sh, bh + 2 * pad_sh), (0, 0, 0, 0))
-        sh = Image.new("L", out.size, 0)
-        ImageDraw.Draw(sh).rectangle([pad_sh + 6 * k, pad_sh + 12 * k, pad_sh + bw + 6 * k, pad_sh + bh + 12 * k], fill=135)
-        out.putalpha(sh.filter(ImageFilter.GaussianBlur(12 * k)))
-        out.alpha_composite(paper, (pad_sh, pad_sh))
+        def _mk_arch_base():
+            p_base = R.assets.paper(bw, bh, edge=18 * k, seed=7).convert("RGBA")
+            pass  # Single unified 22px SOURCE: footer via sourceCard (no redundant micro-caption)
+            o_base = Image.new("RGBA", (bw + 2 * pad_sh, bh + 2 * pad_sh), (0, 0, 0, 0))
+            sh_m = Image.new("L", o_base.size, 0)
+            ImageDraw.Draw(sh_m).rectangle([pad_sh + 6 * k, pad_sh + 12 * k, pad_sh + bw + 6 * k, pad_sh + bh + 12 * k], fill=135)
+            o_base.putalpha(sh_m.filter(ImageFilter.GaussianBlur(12 * k)))
+            o_base.alpha_composite(p_base, (pad_sh, pad_sh))
+            return o_base
+        out = R.assets.cached(("arch_frame_base", bw, bh, pad_sh, str(source or "")), _mk_arch_base).copy()
+        out.alpha_composite(img, (pad_sh + pad, pad_sh + pad))
     elif frame == "cutout":
         if "edge_distress" in effects:
             img = _apply_edge_distress(img, strength=2.6 * k)
@@ -358,7 +365,7 @@ def _extract_video_frame(path, sec, w, h):
         "frame": "none | clean | archive (default clean)",
         "tilt": "kemiringan derajat (0)",
     },
-    example={"src": "assets/demo/broll_demo.mp4", "t": 1.0, "until": 6.0, "pos": [0.7, 0.5], "w": 640, "h": 360, "filter": "sepia"},
+    example=None,
 )
 def draw_video(R, ctx, it):
     canvas, t = ctx.canvas, ctx.t
@@ -735,7 +742,8 @@ def draw_quotecard(R, ctx, it):
     canvas, t = ctx.canvas, ctx.t
     t0, until = get_t(it), get_until(it, ctx.send)
     a = env(t, t0, until, 0.30, 0.35)
-    if a <= 0 or not it.get("quote"):
+    quote_txt = it.get("quote") or it.get("text")
+    if a <= 0 or not quote_txt:
         return
 
     k = R.k
@@ -747,7 +755,7 @@ def draw_quotecard(R, ctx, it):
     f_r = get_font("mono", int(18 * k))
 
     txt_w = w - 2 * pad - av_sz - int(28 * k)
-    q_lines = layout_marked(f'"{it["quote"]}"', f_q, txt_w)
+    q_lines = layout_marked(f'"{quote_txt}"', f_q, txt_w)
     lh = int(44 * k)
     h = max(av_sz + 2 * pad, len(q_lines) * lh + int(110 * k))
 
@@ -1003,6 +1011,10 @@ def draw_linechart(R, ctx, it):
     t0, until = get_t(it), get_until(it, ctx.send)
     a = env(t, t0, until, 0.25, 0.30)
     series = it.get("series") or []
+    if not series and (it.get("values") or it.get("data") or it.get("auto_gen")):
+        raw_vals = it.get("values") or it.get("data") or [22, 35, 48, 64, 82, 95]
+        pts = [[i + 1, float(v[1] if isinstance(v, (list, tuple)) and len(v) >= 2 else v)] for i, v in enumerate(raw_vals)]
+        series = [{"label": str(it.get("label", "Tren")), "color": it.get("color", "#ffd60a"), "points": pts}]
     if a <= 0 or not series:
         return
 
@@ -1040,7 +1052,7 @@ def draw_linechart(R, ctx, it):
         ymax = ymin + 1.0
 
     # Grid horizontal tipis
-    f_ax = get_font("mono", int(16 * k))
+    f_ax = get_font("mono_bold", int(22 * k))
     unit = str(it.get("unit", ""))
     grid_mc = MaskCanvas((gx0 - 4, gy0 - 4, gx1 + 4, gy1 + 4), ss=1)
     for gi in range(5):
@@ -1282,8 +1294,8 @@ def draw_maphud(R, ctx, it):
         return
 
     k = R.k
-    lat = unmerc(cam.ym)
-    lon = cam.lon
+    lat = unmerc(getattr(cam, "ym", getattr(cam, "cy", 0.0)))
+    lon = float(getattr(cam, "lon", getattr(cam, "cx", 0.0)))
     km_per_px = cam.km_per_px(lat)
     unit = str(it.get("unit", "km")).lower()
     factor = {"km": 1.0, "mi": 0.621371, "nm": 0.539957}.get(unit, 1.0)

@@ -1,7 +1,36 @@
+# Python
 __pycache__/
 *.py[cod]
+*$py.class
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+dist/
+build/
+
+# Environment & secrets
+.env
+.env.*
+!.env.example
+
+# Renders, caches & temporary workspaces
 *.mp4
 *.mkv
-.pytest_cache/
+*.mov
+*.tmp
 output/
 tmp/
+studio_runs/
+fetched_media/
+preview_*.png
+.act_cache/
+_act_render_work/
+
+# Heavy cached elevation tiles (fetched automatically on demand)
+assets/earth/dem_cache/
+
+# OS / editor artifacts
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

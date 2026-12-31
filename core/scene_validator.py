@@ -14,11 +14,34 @@ logger = logging.getLogger(__name__)
 BUILTIN_SCENE_KEYS = {
     "start", "end", "bg", "basemap", "cam", "region", "zones", "markerCircle",
     "route", "routes", "docCard", "flow", "number", "barChart", "caption", "captions",
-    "text", "transition_out", "sfx", "visual_beats", "postfx", "easing",
+    "text", "transition_out", "sfx", "visual_beats", "postfx", "easing", "parallax",
+    "fade_in", "fade_out", "portrait", "landscape",
     "cityPin", "cloudLayer", "cinemaLens", "flightRoute", "shipRoute",
-    "newsClip", "maskedTitle", "leaderCallout", "statCounter", "map3d",
+    "newsClip", "maskedTitle", "leaderCallout", "statCounter", "paperMap", "cinemaMap",
     "stickyNote", "image", "video", "quoteCard", "lowerThird", "chapterCard",
-    "timeline", "lineChart", "waffleGrid", "versus", "systemDiagram", "anatomyCallout", "processSteps", "profileDossier", "eraScrubber", "archivalHeadline", "milestoneChart", "metricDelta", "proportionalTreemap", "mapHud"
+    "timeline", "lineChart", "waffleGrid", "versus", "systemDiagram", "anatomyCallout",
+    "processSteps", "profileDossier", "eraScrubber", "archivalHeadline",
+    "milestoneChart", "metricDelta", "proportionalTreemap", "mapHud",
+    "kineticSubtitle", "inkReveal",
+    "tactileDesk", "brassCompass", "antiqueTelescope", "quillInkwell", "postmarkStamp",
+    "classicSerifTitle", "polaroidEvidence", "yarnConnection", "deskProps", "deskLighting",
+    "mapPin3D", "elbowCallout", "motionBlur", "lensFlare", "scanlineOverlay", "filmicGrade",
+    "donutChart", "kineticQuote", "redactionReveal", "splitScreen", "reconOverlay",
+    "netflixTitle", "audioWaveform",
+    "paperMap", "sketchArrow", "inkCircle",
+    "sourceCard", "archiveFrame", "interviewLowerThird",
+    "natgeoTerrain", "mapLabels", "choropleth", "flowArrow", "dotMap", "scaleBar",
+    "mapLegend", "insetLocator", "riversLayer", "adminBorders",
+    "volumetricClouds", "rainStorm", "atmosphereParticles",
+    "cameraShake", "lumetriGrade", "lightLeak", "chromaticSplit", "archiveGlitch",
+    "natgeoTerrain", "matchCut", "disputeZone",
+    "boardCanvas", "filmstripOverlay", "tornPaper", "polaroidCard", "redString",
+    "dateStampBox", "editorialReveal", "deskSpotlight", "boardPostFX", "corkboard3D",
+    "mbWhipZoom", "mbShapeWipe", "mbSplitReveal", "mbTitleBox", "mbLowerThird",
+    "mbCalloutPointer", "mbHighlightSweep", "mbIconBadge", "mbProgressHud", "mbNotifyCard",
+    "vdDeskWorld", "vdMapTactical", "vdArchivalPrint", "vdWarUnit", "vdPinString",
+    "vdRedPen", "vdYearRoll", "vdTypeLabel", "vdRubberStamp", "vdFilmGate",
+    "youtubeBroll", "videoOverlay", "docScan", "actorGraph", "dataTable", "map3d_cfg",
 }
 
 
@@ -75,7 +98,7 @@ def normalize_scene_schema(scene_data: Dict[str, Any]) -> Dict[str, Any]:
 
     scenes = out.get("scenes")
     if not isinstance(scenes, list) or len(scenes) == 0:
-        top_map3d = out.get("map3d")
+        top_map3d = out.get("paperMap")
         top_caps = out.get("caption") or out.get("captions") or []
         if isinstance(top_map3d, list) and top_map3d:
             synthesized: List[Dict[str, Any]] = []
@@ -98,7 +121,7 @@ def normalize_scene_schema(scene_data: Dict[str, Any]) -> Dict[str, Any]:
                         "from": [float(c_from.get("lon", 105.0)), float(c_from.get("lat", -1.5)), 48.0],
                         "to": [float(c_to.get("lon", 105.0)), float(c_to.get("lat", -1.5)), 24.0],
                     },
-                    "map3d": [sh],
+                    "paperMap": [sh],
                     "caption": sc_caps,
                 })
             if synthesized:
@@ -315,6 +338,24 @@ def validate_scene(
                 else:
                     report.warnings.append(msg)
 
+            if k in ("youtubeBroll", "videoOverlay") and isinstance(v, list):
+                for item in v:
+                    if not isinstance(item, dict):
+                        continue
+                    b_mode = str(item.get("mode") or "archival_pip").strip()
+                    if b_mode not in ("archival_pip", "crt_monitor", "full_bleed_dim"):
+                        report.warnings.append(
+                            f"Scene #{idx} ({k}): mode '{b_mode}' tidak standar (gunakan archival_pip | crt_monitor | full_bleed_dim)."
+                        )
+                    b_path = str(item.get("path") or item.get("src") or "").strip()
+                    b_query = str(item.get("query") or item.get("search") or "").strip()
+                    if b_path:
+                        if not os.path.exists(_resolve_asset(b_path, base_dir)):
+                            report.errors.append(f"Scene #{idx} ({k}): file video tidak ditemukan -> '{b_path}'")
+                    elif not b_query:
+                        report.errors.append(f"Scene #{idx} ({k}): wajib memiliki 'path' atau 'query'.")
+                    total_video_clips += 1
+
             if k == "video" and isinstance(v, list):
                 for item in v:
                     total_video_clips += 1
@@ -335,6 +376,12 @@ def validate_scene(
                     cu = float(cap.get("until", s_end))
                     if cu <= ct:
                         report.errors.append(f"Scene #{idx}: caption memiliki until ({cu}) <= t ({ct}).")
+                try:
+                    from graphics.caption_engine import detect_caption_issues
+                    for cw in detect_caption_issues(v):
+                        report.warnings.append(f"Scene #{idx}: {cw}")
+                except Exception as _exc:
+                    logger.warning("[validate_scene] gagal memeriksa caption_engine: %s", _exc)
 
             if isinstance(v, list):
                 for item in v:

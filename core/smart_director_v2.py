@@ -44,6 +44,11 @@ GENRE_KEYWORDS: dict[str, list[str]] = {
         "abad", "kekaisaran", "kuno", "dinasti", "sejarah", "peradaban", "revolusi",
         "kolonial", "kerajaan", "kemerdekaan", "proklamasi", "arsip", "zaman", "bersejarah"
     ],
+    "tech": [
+        "software", "app", "digital", "startup", "cloud", "automation", "plugin",
+        "render", "video", "youtube", "creator", "platform", "coding", "python",
+        "aplikasi", "perangkat lunak", "otomasi", "kreator", "konten", "sistem", "fitur"
+    ],
     "science": [
         "research", "study", "experiment", "discovery", "theory", "scientist", "physics",
         "evolution", "quantum", "biology", "chemistry", "cell", "cancer", "dna", "protein",
@@ -114,6 +119,28 @@ STYLE_PRESETS: dict[str, dict] = {
         "music_mood": "epic_orchestral",
         "accent": "#D97706",
     },
+    "vintage_dossier": {
+        "palette": "vintage_dossier_desk",
+        "map_style": "parchment_map",
+        "text_style": "typewriter",
+        "transitions": "hard_cut",
+        "color_grade": "warm_amber",
+        "default_fps": 30,
+        "music_mood": "suspense_minimal",
+        "accent": "#B8262B",
+        "plugin_pack": "vintage_dossier",
+    },
+    "motion_bro": {
+        "palette": "modern_dark",
+        "map_style": "data_overlay",
+        "text_style": "clean_sans",
+        "transitions": "whip_zoom",
+        "color_grade": "cool_neutral",
+        "default_fps": 30,
+        "music_mood": "curiosity_electronic",
+        "accent": "#38BDF8",
+        "plugin_pack": "motion_bro",
+    },
     "science_explainer": {
         "palette": "clean_modern",
         "map_style": "data_overlay",
@@ -150,6 +177,7 @@ GENRE_TO_PRESET: dict[str, str] = {
     "geopolitics": "johnny_harris_cinema",
     "conflict":    "johnny_harris_cinema",
     "history":     "historical_documentary",
+    "tech":        "motion_bro",
     "science":     "science_explainer",
     "crime":       "archival_investigation",
     "economics":   "economics_news",
@@ -228,7 +256,9 @@ class DirectorConfig:
     output_width:  int   = 1920
     output_height: int   = 1080
     llm_enabled:   bool  = False
-    llm_model:     str   = "gemini-2.0-flash"
+    llm_model:     str   = "gemini-flash-latest"
+    mode:          str   = "documentary"
+    channel:       Optional[str] = None
 
 
 # ─── 1. TOPIC ANALYZER ────────────────────────────────────────────────────────
@@ -283,32 +313,41 @@ class TranscriptParser:
     """Parsing SRT atau teks biasa menjadi list Segment."""
 
     def parse(self, text: str) -> list[Segment]:
-        """Auto-detect format dan parse."""
-        text = text.strip()
-        if re.search(r'^\d+\s*\n\d{2}:\d{2}:\d{2}', text, re.MULTILINE):
+        """Auto-detect format dan parse (CRLF-safe)."""
+        text = text.replace("\r\n", "\n").replace("\r", "\n").strip()
+        if re.search(r'^\d+\s*\n\d{1,2}:\d{2}:\d{2}', text, re.MULTILINE):
             return self._parse_srt(text)
         return self._parse_plain(text)
 
     def _parse_srt(self, text: str) -> list[Segment]:
         """Parse format SRT standar."""
         segments = []
-        blocks = re.split(r'\n\n+', text.strip())
+        blocks = re.split(r'\r?\n\s*\r?\n', text.strip())
         for i, block in enumerate(blocks):
             lines = block.strip().splitlines()
             if len(lines) < 3:
                 continue
-            # Baris 1: indeks, Baris 2: timestamp, Baris 3+: teks
-            timestamp_line = lines[1]
-            match = re.match(
-                r'(\d{2}):(\d{2}):(\d{2})[,.](\d{3})\s+-->\s+(\d{2}):(\d{2}):(\d{2})[,.](\d{3})',
-                timestamp_line
-            )
+            # Cari baris timestamp di awal blok (kompatibel SRT CRLF & spasi ekstra)
+            time_idx = 1 if len(lines) >= 2 else 0
+            match = None
+            for idx_ln, ln in enumerate(lines[:2]):
+                m = re.match(
+                    r'(\d{1,2}):(\d{2}):(\d{2})[,.](\d{1,3})\s*-->\s*(\d{1,2}):(\d{2}):(\d{2})[,.](\d{1,3})',
+                    ln.strip(),
+                )
+                if m:
+                    time_idx = idx_ln
+                    match = m
+                    break
             if not match:
                 continue
-            h1,m1,s1,ms1, h2,m2,s2,ms2 = (int(x) for x in match.groups())
+            h1, m1, s1, ms1, h2, m2, s2, ms2 = (
+                int(match.group(1)), int(match.group(2)), int(match.group(3)), int(match.group(4).ljust(3, "0")[:3]),
+                int(match.group(5)), int(match.group(6)), int(match.group(7)), int(match.group(8).ljust(3, "0")[:3]),
+            )
             start = h1*3600 + m1*60 + s1 + ms1/1000
             end   = h2*3600 + m2*60 + s2 + ms2/1000
-            content = " ".join(lines[2:]).strip()
+            content = " ".join(lines[time_idx + 1:]).strip()
             segments.append(Segment(
                 index=i, text=content,
                 start_sec=start, end_sec=end
@@ -405,13 +444,19 @@ class CameraDirector:
         segments: list[Segment],
         genre: str
     ) -> list[dict]:
-        """Bangun urutan kamera untuk semua segmen."""
+        """Bangun urutan kamera untuk semua segmen dengan memori geografis lintas adegan."""
         pattern  = self.GENRE_CAMERA_PATTERNS.get(genre, self.GENRE_CAMERA_PATTERNS["general"])
         moves    = []
         prev_cam = CameraState(
             lat=self.base_lat, lon=self.base_lon,
             zoom=self.base_zoom, tilt=0.0, bearing=0.0
         )
+        geo_ctx = None
+        try:
+            from maps.geo_resolver import GlobalGeoResolver
+            geo_ctx = GlobalGeoResolver()
+        except Exception:
+            geo_ctx = None
 
         for i, seg in enumerate(segments):
             # Pilih pola kamera berdasarkan posisi dalam narasi
@@ -420,7 +465,53 @@ class CameraDirector:
             cam_type     = pattern[pattern_idx]
 
             cam_from = prev_cam
-            cam_to   = self._calc_cam_to(cam_from, cam_type, seg, i)
+            seg_loc = None
+            multi_locs = []
+            if geo_ctx is not None:
+                try:
+                    info = geo_ctx.resolve_scene_geography(seg.text)
+                    prim = info.get("primary")
+                    multi_locs = list(info.get("locations") or [])
+                    if (
+                        prim is not None
+                        and getattr(prim, "source", "default") != "default"
+                        and getattr(prim, "kind", "") not in ("global", "world", "default", "")
+                        and float(getattr(prim, "span_deg", 180.0)) < 140.0
+                    ):
+                        seg_loc = (float(prim.lon), float(prim.lat), float(prim.span_deg))
+                except Exception:
+                    seg_loc = self._resolve_segment_target(seg.text)
+            else:
+                seg_loc = self._resolve_segment_target(seg.text)
+
+            if len(multi_locs) >= 2:
+                loc_a, loc_b = multi_locs[0], multi_locs[-1]
+                cam_from = CameraState(
+                    lat=float(loc_a.lat),
+                    lon=float(loc_a.lon),
+                    zoom=max(2.0, min(9.5, 1.0 + math.log2(max(2.0, 360.0 / max(1.0, float(loc_a.span_deg)))))),
+                    tilt=min(36.0, max(12.0, prev_cam.tilt)),
+                    bearing=(i * 6.0) % 360,
+                )
+                cam_to = CameraState(
+                    lat=float(loc_b.lat),
+                    lon=float(loc_b.lon),
+                    zoom=max(2.0, min(9.5, 1.0 + math.log2(max(2.0, 360.0 / max(1.0, float(loc_b.span_deg)))))),
+                    tilt=min(42.0, cam_from.tilt + 10.0),
+                    bearing=((i + 1) * 8.0) % 360,
+                )
+            elif seg_loc is not None:
+                tgt_lon, tgt_lat, tgt_span = seg_loc
+                tgt_zoom = max(1.8, min(10.0, 1.0 + math.log2(max(2.0, 360.0 / max(1.0, tgt_span)))))
+                cam_to = CameraState(
+                    lat=tgt_lat,
+                    lon=tgt_lon,
+                    zoom=tgt_zoom,
+                    tilt=min(42.0, cam_from.tilt + 16.0 if i > 0 else 28.0),
+                    bearing=(i * 6.0) % 360,
+                )
+            else:
+                cam_to = self._calc_cam_to(cam_from, cam_type, seg, i)
 
             moves.append({
                 "seg_index": i,
@@ -433,6 +524,22 @@ class CameraDirector:
             prev_cam = cam_to  # kontinuitas kamera
 
         return moves
+
+    @staticmethod
+    def _resolve_segment_target(text: str) -> Optional[tuple[float, float, float]]:
+        try:
+            from maps.geo_resolver import resolve as _geo_resolve
+            res = _geo_resolve(text)
+            if (
+                res is not None
+                and getattr(res, "source", "default") != "default"
+                and getattr(res, "kind", "") not in ("global", "world", "default", "")
+                and float(getattr(res, "span_deg", 180.0)) < 140.0
+            ):
+                return float(res.lon), float(res.lat), float(res.span_deg)
+        except Exception:
+            pass
+        return None
 
     def _calc_cam_to(
         self,
@@ -699,13 +806,32 @@ class ScenePlanner:
         has_geo = self._segment_has_geo(seg.text)
         use_map = (genre in ("geopolitics", "conflict", "nature")) or (seg.type == "location") or has_geo
 
+        docu_genres = {"geopolitics", "conflict", "history", "biography", "investigative", "documentary"}
+        is_docu = genre in docu_genres
         if use_map:
+            cam_from = cam.get("from", [cam.get("lon", 108.0), cam.get("lat", -2.0), 20.0])
+            cam_to = cam.get("to", [cam.get("lon", 108.0), cam.get("lat", -2.0), 16.0])
             scene: dict = {
                 "start": start,
                 "end":   end,
-                "bg":    "black",
-                "cinemaMap": self._make_cinema_map(cam, style, genre, start, end),
+                "bg":    "map",
+                "cam":   {"from": cam_from, "to": cam_to},
             }
+            if is_docu:
+                # Default Dokumenter: Map 2 (paperMap parchment + tools)
+                scene["paperMap"] = [{
+                    "t": start, "until": end, "style": "parchment",
+                    "relief": 1.35, "folds": True, "compass": True,
+                    "borders": True, "graticule": True,
+                    "fade_in": 0.0, "fade_out": 0.0,
+                }]
+            else:
+                # Default Non-Dokumenter: Map 5 (natgeoTerrain + tools)
+                scene["natgeoTerrain"] = [{
+                    "t": start, "until": end, "style": "natgeo_classic",
+                    "relief": 1.1, "bathymetry": 0.9,
+                    "borders": True, "graticule": True,
+                }]
         else:
             studio_bg = self.GENRE_STUDIO_BG.get(genre, "editorial_gradient")
             if genre == "economics" and seg.type == "statistic" and (scene_idx % 2 == 1):
@@ -718,6 +844,98 @@ class ScenePlanner:
 
         # Subtitle naratif sinkron
         scene["kineticSubtitle"] = self._make_subtitle(seg, start, end, style)
+
+        if style.get("plugin_pack") == "vintage_dossier":
+            t_in = start + 0.15
+            t_out = max(t_in + 0.5, end - 0.15)
+            words = [w.strip(".,;:!?") for w in seg.text.split() if len(w.strip(".,;:!?")) > 2]
+            short_lbl = " ".join(words[:4]).upper() if words else "CLASSIFIED FILE"
+            yr = self._extract_year(seg.text, 1939)
+
+            scene["bg"] = "black"
+            scene["vdDeskWorld"] = [{"t": start, "until": end, "drift": 1.0}]
+            scene["vdFilmGate"] = [{"t": start, "until": end, "burn_at": start if scene_idx > 0 else None}]
+            scene["vdTypeLabel"] = [{"t": t_in, "until": t_out, "text": short_lbl, "pos": [0.5, 0.11], "cps": 24, "size": 26, "bar": True}]
+
+            if seg.type == "timeline":
+                scene["vdYearRoll"] = [{
+                    "t": t_in + 0.1, "until": t_out,
+                    "from_val": yr - 8, "to_val": yr, "label": "ARCHIVAL RECORD",
+                    "pos": [0.5, 0.48], "dur": 0.75
+                }]
+            elif seg.type in ("location", "conflict") or use_map:
+                scene.pop("cinemaMap", None)
+                scene["vdMapTactical"] = [{
+                    "t": t_in, "until": t_out, "region_label": short_lbl,
+                    "markers": [{"pos": [0.52, 0.48], "label": "TARGET ZONE", "t": t_in + 0.35}],
+                    "routes": [{"points": [[0.24, 0.36], [0.40, 0.44], [0.52, 0.48]], "t": t_in + 0.3, "dur": 0.7}],
+                }]
+                scene["vdWarUnit"] = [
+                    {"t": t_in + 0.35, "until": t_out, "unit": "tank", "a": [0.24, 0.36], "b": [0.49, 0.47], "size": 82},
+                    {"t": min(t_out - 0.2, t_in + 0.85), "until": t_out, "unit": "burst", "a": [0.52, 0.48], "size": 95},
+                ]
+            else:
+                scene["vdArchivalPrint"] = [{
+                    "t": t_in, "until": t_out, "pos": [0.38, 0.50], "width": 430, "rot": -2.5,
+                    "doc_title": f"EXHIBIT #{scene_idx + 1:02d} // {yr}",
+                    "doc_body": seg.text[:145],
+                    "caption": short_lbl[:28],
+                }]
+                scene["vdRedPen"] = [{"t": t_in + 0.45, "until": t_out, "shape": "ellipse", "pos": [0.38, 0.46], "size": [0.24, 0.12]}]
+                scene["vdPinString"] = [{"t": t_in + 0.55, "until": t_out, "a": [0.38, 0.23], "b": [0.74, 0.42]}]
+                scene["vdRubberStamp"] = [{"t": min(t_out - 0.2, t_in + 0.75), "until": t_out, "text": "VERIFIED", "pos": [0.74, 0.54], "size": 44}]
+            return scene
+
+        if style.get("plugin_pack") == "motion_bro":
+            dur = max(0.8, end - start)
+            t_in = start + 0.15
+            t_out = max(t_in + 0.4, end - 0.25)
+            words = [w.strip(".,;:!?") for w in seg.text.split() if len(w.strip(".,;:!?")) > 2]
+            short_title = " ".join(words[:4]).upper() if words else "MOTION BRO FX"
+            icons_cycle = ["rocket", "bolt-lightning", "chart-line", "globe", "wand-magic-sparkles", "microchip"]
+            ico = icons_cycle[scene_idx % len(icons_cycle)]
+
+            if scene_idx > 0:
+                if scene_idx % 2 == 1:
+                    scene["mbWhipZoom"] = [{"t": start, "until": min(end, start + 0.42), "direction": "zoom_in", "intensity": 1.1, "flash": 0.35}]
+                else:
+                    scene["mbShapeWipe"] = [{"t": start, "until": min(end, start + 0.45), "shape": "diagonal_bars", "mode": "reveal", "accent": accent}]
+
+            if scene_idx == 0:
+                scene["mbTitleBox"] = [{
+                    "t": t_in, "until": t_out, "style": "kinetic_bar",
+                    "title": short_title, "subtitle": seg.text[:58],
+                    "pos": [0.5, 0.34], "accent": accent
+                }]
+                scene["mbLowerThird"] = [{
+                    "t": t_in + 0.2, "until": t_out, "style": "slash_modern",
+                    "name": "CHRONICLE STUDIO", "role": "Motion Bro Engine Integration",
+                    "pos": [0.06, 0.80], "accent": "#F59E0B"
+                }]
+            elif seg.type == "statistic":
+                nums = self._extract_numbers(seg.text)
+                val = min(100.0, max(10.0, nums[0])) if nums else 85.0
+                scene["mbProgressHud"] = [{
+                    "t": t_in, "until": t_out, "style": "segmented",
+                    "label": short_title, "value": val,
+                    "pos": [0.5, 0.48], "width": 460, "accent": "#10B981"
+                }]
+            else:
+                scene["mbIconBadge"] = [{
+                    "t": t_in, "until": t_out, "icon": ico,
+                    "pos": [0.24, 0.46], "size": 96, "icon_color": accent, "label": short_title[:18]
+                }]
+                scene["mbCalloutPointer"] = [{
+                    "t": t_in + 0.15, "until": t_out, "target": [0.32, 0.46],
+                    "label": short_title, "sublabel": seg.text[:46],
+                    "elbow": "right", "color": accent
+                }]
+                scene["mbNotifyCard"] = [{
+                    "t": t_in + 0.25, "until": t_out, "icon": ico,
+                    "title": f"SCENE {scene_idx + 1:02d}", "body": seg.text[:44],
+                    "badge": "AUTO", "pos": [0.78, 0.16], "accent": accent
+                }]
+            return scene
 
         # Pilih elemen spesialis sesuai genre & tipe segmen
         if seg.type == "statistic":
@@ -876,6 +1094,9 @@ class ScenePlanner:
                 else:
                     scene["maskedTitle"] = self._make_masked_title(seg, start, end, style)
 
+        if scene_idx < total - 1:
+            scene.setdefault("transition_out", {"type": "crossfade", "dur": 0.35})
+
         return scene
 
     # ── Elemen builders ───────────────────────────────────────────────────────
@@ -975,68 +1196,76 @@ class ScenePlanner:
 
 class LLMEnhancer:
     """
-    Enhancement opsional via Gemini API.
-    Hanya aktif jika GEMINI_API_KEY tersedia.
-    Digunakan untuk: perbaikan teks subtitle, ekstraksi koordinat akurat,
-    dan saran elemen tambahan.
+    Enhancement opsional via Gemini REST API (tanpa dependensi library eksternal).
+    Aktif otomatis jika GEMINI_API_KEY tersedia di environment.
     """
 
-    def __init__(self, model: str = "gemini-2.0-flash"):
-        self.model   = model
+    def __init__(self, model: str = "gemini-flash-latest"):
+        self.model = model or "gemini-flash-latest"
+        self.api_key = ""
         self.enabled = False
-        self.client  = None
         self._init_client()
 
     def _init_client(self):
-        api_key = os.getenv("GEMINI_API_KEY", "")
-        if not api_key:
+        self.api_key = os.getenv("GEMINI_API_KEY", "").strip()
+        if not self.api_key:
             print("[SmartDirector] LLM: GEMINI_API_KEY tidak ditemukan — mode heuristik aktif")
             return
-        try:
-            import google.generativeai as genai
-            genai.configure(api_key=api_key)
-            self.client  = genai.GenerativeModel(self.model)
-            self.enabled = True
-            print(f"[SmartDirector] LLM: Gemini {self.model} aktif ✓")
-        except ImportError as _exc:
-            logger.warning("[LLMEnhancer._init_client] gagal menjalankan configure(): %s", _exc)
-            print("[SmartDirector] LLM: google-generativeai tidak terinstall — mode heuristik")
+        self.enabled = True
+        print(f"[SmartDirector] LLM: Gemini REST ({self.model}) aktif ✓")
 
     def enhance_scene_json(self, scenes: list[dict], transcript: str, genre: str) -> list[dict]:
-        """Gunakan LLM untuk memperbaiki scene.json (opsional)."""
-        if not self.enabled or not self.client:
+        """Gunakan Gemini REST API untuk memoles teks judul/subtitle pada scene.json."""
+        if not self.enabled or not self.api_key:
             return scenes
 
+        import urllib.request
+
         prompt = textwrap.dedent(f"""
-            Kamu adalah sutradara dokumenter profesional.
+            Kamu adalah sutradara motion graphics & dokumenter profesional.
             Genre: {genre}
             Transcript singkat: {transcript[:800]}
 
             Berikut adalah scene.json awal yang dihasilkan secara heuristik:
-            {json.dumps(scenes[:3], indent=2)}
+            {json.dumps(scenes[:4], indent=2, ensure_ascii=False)}
 
             Tugasmu:
-            1. Perbaiki teks subtitle agar lebih cinematik dan natural
-            2. Jika ada nama lokasi yang disebutkan, estimasi koordinat lat/lon-nya
-            3. Saran elemen tambahan jika relevan (statCounter, quoteCard, dsb)
-            4. JANGAN ubah struktur JSON — hanya update nilai value
-
-            Output: JSON array scenes yang sudah diperbaiki saja, tanpa penjelasan.
+            1. Perbaiki teks judul/subtitle agar lebih tajam, ringkas, dan sinematik
+            2. JANGAN ubah nama key struktur JSON — hanya perbarui isi teks value yang relevan
+            3. Kembalikan HANYA JSON array scenes yang sudah diperbaiki tanpa markdown/penjelasan.
         """)
 
+        url = f"https://generativelanguage.googleapis.com/v1beta/models/{self.model}:generateContent"
+        payload = json.dumps({
+            "contents": [{"parts": [{"text": prompt}]}]
+        }).encode("utf-8")
+
+        req = urllib.request.Request(
+            url,
+            data=payload,
+            headers={
+                "Content-Type": "application/json",
+                "X-goog-api-key": self.api_key,
+            },
+            method="POST",
+        )
+
         try:
-            resp   = self.client.generate_content(prompt)
-            raw    = resp.text.strip()
-            # Ekstrak JSON dari response
-            match  = re.search(r'\[.*\]', raw, re.DOTALL)
+            with urllib.request.urlopen(req, timeout=25) as resp:
+                body = json.loads(resp.read().decode("utf-8"))
+            candidates = body.get("candidates") or []
+            parts = (((candidates[0] if candidates else {}).get("content") or {}).get("parts")) or []
+            raw = "".join(p.get("text", "") for p in parts).strip()
+            match = re.search(r"\[.*\]", raw, re.DOTALL)
             if match:
                 enhanced = json.loads(match.group(0))
-                # Merge enhanced scenes dengan yang asli (jaga struktur)
                 for i, s in enumerate(enhanced[:len(scenes)]):
-                    scenes[i].update({k: v for k, v in s.items() if k in scenes[i]})
+                    if isinstance(s, dict):
+                        scenes[i].update({k: v for k, v in s.items() if k in scenes[i]})
+                print("[SmartDirector] LLM: berhasil memoles scene dengan Gemini ✓")
         except Exception as e:
-            logger.warning("[LLMEnhancer.enhance_scene_json] gagal memproses data JSON: %s", e)
-            print(f"[SmartDirector] LLM enhance gagal: {e} — menggunakan heuristik")
+            logger.warning("[LLMEnhancer.enhance_scene_json] gagal memanggil Gemini REST: %s", e)
+            print(f"[SmartDirector] LLM enhance dilewati ({e}) — menggunakan hasil heuristik")
 
         return scenes
 
@@ -1109,6 +1338,67 @@ class SmartDirectorV2:
         self.validator  = SchemaValidator()
         self.llm        = LLMEnhancer(self.config.llm_model)
 
+
+    def _build_non_docu_scenes(self, segments, prof, cfg) -> list[dict]:
+        """Bangun scene.json mode non_documentary: full_bleed_dim YouTube B-roll + Motion Bro SVG + kinetic captions."""
+        icons = ["lightbulb", "trending-up", "shield", "clock", "target", "award", "zap", "globe"]
+        scenes = []
+        for idx, seg in enumerate(segments):
+            t0 = round(float(getattr(seg, "start_sec", idx * 4.5)), 3)
+            t1 = round(float(getattr(seg, "end_sec", t0 + 4.5)), 3)
+            txt = str(getattr(seg, "text", "") or "").strip()
+            words = [w.strip(".,!?;:\"'") for w in txt.split() if len(w.strip(".,!?;:\"'")) > 3]
+            query = " ".join(words[:4]) or "cinematic abstract city night"
+            sc = {
+                "start": t0,
+                "end": t1,
+                "bg": "black",
+                "youtubeBroll": [{
+                    "t": t0,
+                    "until": t1,
+                    "query": query,
+                    "keywords": words[:5],
+                    "mode": "full_bleed_dim",
+                    "beat_type": "non_docu_bg",
+                    "lumetri_preset": prof.lumetri_preset,
+                    "dim_alpha": prof.dim_alpha or 0.48,
+                    "source_label": prof.name,
+                }],
+                "mbIconBadge": [{
+                    "t": round(t0 + 0.25, 3),
+                    "until": round(max(t0 + 1.2, t1 - 0.2), 3),
+                    "icon": icons[idx % len(icons)],
+                    "pos": [0.14, 0.20] if cfg.output_height <= cfg.output_width else [0.50, 0.18],
+                    "accent": prof.accent,
+                    "label": (words[0].upper() if words else "KEY"),
+                }],
+                "kineticSubtitle": [{
+                    "t": t0,
+                    "until": t1,
+                    "text": txt,
+                    "pos": [0.50, 0.78] if cfg.output_height <= cfg.output_width else [0.50, 0.68],
+                    "accent": prof.accent,
+                }],
+                "caption": [{
+                    "t": t0,
+                    "until": t1,
+                    "text": txt,
+                }],
+            }
+            # Tambahkan statCounter jika segmen mengandung angka
+            m_num = re.search(r"(\d+(?:[.,]\d+)?\s*%?)", txt)
+            if m_num:
+                sc["statCounter"] = [{
+                    "t": round(t0 + 0.3, 3),
+                    "until": t1,
+                    "value": m_num.group(1),
+                    "label": "KEY METRIC",
+                    "pos": [0.80, 0.26] if cfg.output_height <= cfg.output_width else [0.50, 0.34],
+                    "accent": prof.accent,
+                }]
+            scenes.append(sc)
+        return scenes
+
     def direct(
         self,
         transcript:   str,
@@ -1117,6 +1407,8 @@ class SmartDirectorV2:
         base_lon:     float = None,
         base_zoom:    float = None,
         style_preset: str  = "auto",
+        mode:         Optional[str] = None,
+        channel:      Optional[str] = None,
     ) -> dict:
         """
         Pipeline utama: transcript → scene.json.
@@ -1163,14 +1455,25 @@ class SmartDirectorV2:
             type_counts[s.type] = type_counts.get(s.type, 0) + 1
         print(f"🏷️  Tipe    : {type_counts}")
 
-        # 5. Koreografi kamera
-        cam = CameraDirector(cfg.base_lat, cfg.base_lon, cfg.base_zoom)
-        cam_moves = cam.build_camera_sequence(segments, genre)
-        print(f"🎥 Kamera  : {len(cam_moves)} gerakan")
+        from core.channel_profiles import get_channel_profile
+        active_channel = channel or getattr(cfg, "channel", None)
+        prof = get_channel_profile(active_channel)
+        active_mode = str(mode or getattr(cfg, "mode", None) or (prof.mode if active_channel else "documentary")).strip().lower()
+        if active_channel and cfg.output_width == 1920 and cfg.output_height == 1080 and prof.aspect == "9:16":
+            cfg.output_width, cfg.output_height = 1080, 1920
 
-        # 6. Rencana scene
-        planner = ScenePlanner()
-        scenes  = planner.plan(segments, cam_moves, genre, style, cfg)
+        if active_mode in ("non_documentary", "non_docu", "non-docu"):
+            print(f"🎬 Mode    : non_documentary (Channel: {prof.name})")
+            scenes = self._build_non_docu_scenes(segments, prof, cfg)
+        else:
+            # 5. Koreografi kamera
+            cam = CameraDirector(cfg.base_lat, cfg.base_lon, cfg.base_zoom)
+            cam_moves = cam.build_camera_sequence(segments, genre)
+            print(f"🎥 Kamera  : {len(cam_moves)} gerakan")
+
+            # 6. Rencana scene
+            planner = ScenePlanner()
+            scenes  = planner.plan(segments, cam_moves, genre, style, cfg)
 
         # 7. LLM enhancement (opsional)
         if self.llm.enabled:
@@ -1180,17 +1483,34 @@ class SmartDirectorV2:
         # 8. Bangun schema final
         locations = self.analyzer.extract_locations(transcript)
         total_dur = segments[-1].end_sec if segments else 10.0
+        genre_grade_map = {
+            "geopolitics": "geopolitical_intel",
+            "conflict":    "teal_orange_cinema",
+            "history":     "johnny_harris_archival",
+            "biography":   "johnny_harris_archival",
+            "crime":       "noir_investigation",
+            "science":     "vox_editorial",
+            "economics":   "vox_editorial",
+            "nature":      "teal_orange_cinema",
+            "general":     "vox_editorial",
+        }
         scene_json = {
             "meta": {
                 "title":        "Generated by SmartDirector V2",
                 "genre":        genre,
                 "style_preset": style_preset,
+                "bgm": "assets/bgm/tech_minimal.wav" if style_preset == "motion_bro" else None,
+                "sfx": {"enabled": True},
                 "fps":          cfg.fps,
                 "width":        cfg.output_width,
                 "height":       cfg.output_height,
                 "duration":     round(total_dur, 2),
+                "grade":        genre_grade_map.get(genre, "vox_editorial"),
+                "tracked_vignette": {"enabled": True, "focus": [0.5, 0.5], "intensity": 0.24, "radius": 0.52},
                 "locations_detected": locations[:10],
                 "director_version": "2.0",
+                "mode": active_mode,
+                "channel": prof.name if active_channel else None,
             },
             "scenes": scenes,
         }
@@ -1247,3 +1567,39 @@ if __name__ == "__main__":
     director.preview(result)
     director.save(result, "test_director_v2.json")
 # print("✅ smart_director_v2.py berhasil ditulis!")
+
+
+# --- Chronicle V5 Orchestrator Hook pada SmartDirectorV2 ---
+try:
+    from core.element_orchestrator import enrich_project_scenes as _v5_sd2_enrich
+    _orig_sd2_direct = SmartDirectorV2.direct
+    def _v5_wrapped_direct(self, *args, **kwargs):
+        proj = _orig_sd2_direct(self, *args, **kwargs)
+        if (proj.get("meta") or {}).get("mode") in ("non_documentary", "non_docu", "non-docu"):
+            return proj
+        st = getattr(getattr(self, "config", None), "style", None) or kwargs.get("style", "vox")
+        return _v5_sd2_enrich(proj, style=st)
+    SmartDirectorV2.direct = _v5_wrapped_direct
+except Exception:
+    pass
+
+
+def build_smart_scene_from_srt(
+    script_or_srt: str,
+    title: str = "DOKUMENTER UNIVERSAL",
+    genre: str = "auto",
+    aspect: str = "16:9",
+    fps: int = 30,
+    audio_path: str = None,
+    channel: str = None,
+    mode: str = "documentary",
+    **_kwargs,
+) -> dict:
+    """Unified SRT/script -> scene.json builder (replaces legacy smart_auto_director.py)."""
+    text = open(script_or_srt, "r", encoding="utf-8").read() if os.path.isfile(script_or_srt) else str(script_or_srt)
+    cfg = DirectorConfig(fps=int(fps))
+    director = SmartDirectorV2(cfg)
+    doc = director.direct(text, title=title, genre=genre, aspect=aspect, channel=channel, mode=mode)
+    if audio_path:
+        doc.setdefault("meta", {})["audio"] = audio_path
+    return doc

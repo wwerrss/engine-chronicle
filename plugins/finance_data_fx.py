@@ -14,7 +14,7 @@ import os
 from functools import lru_cache
 from PIL import Image, ImageDraw, ImageFont
 
-from render import clamp01, col, ease_out, env, get_t, get_until, lerp, register_element
+from render import clamp01, col, ease_out, env, get_font, get_t, get_until, lerp, register_element
 logger = logging.getLogger(__name__)
 
 _ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -23,14 +23,14 @@ _ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 @lru_cache(maxsize=64)
 def _font(size: int, bold: bool = False, mono: bool = False):
     fname = "JetBrainsMono-Bold.ttf" if mono else ("Inter-Bold.ttf" if bold else "Inter-Regular.ttf")
+    fallback = "mono_bold" if mono else ("sans_bold" if bold else "sans")
     fpath = os.path.join(_ROOT, "assets", "fonts", fname)
     try:
         if os.path.isfile(fpath):
             return ImageFont.truetype(fpath, max(10, int(size)))
     except Exception as _exc:
         logger.warning("[_font] gagal memuat font: %s", _exc)
-        pass
-    return ImageFont.load_default()
+    return get_font(fallback, max(10, int(size)))
 
 
 @register_element(

@@ -48,9 +48,11 @@ GEOJSON_URLS = [
 # ============================================================================
 # FONT (di-cache)
 # ============================================================================
+_ASSETS_FONTS_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "assets", "fonts")
 FONT_OVERRIDE = {}
 FONT_CANDIDATES = {
     "sans_bold": [
+        os.path.join(_ASSETS_FONTS_DIR, "Inter-Bold.ttf"),
         "/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf",
         "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
         "/usr/share/fonts/truetype/freefont/FreeSansBold.ttf",
@@ -58,24 +60,28 @@ FONT_CANDIDATES = {
         "/Library/Fonts/Arial Bold.ttf", "C:/Windows/Fonts/arialbd.ttf", "DejaVuSans-Bold.ttf",
     ],
     "sans": [
+        os.path.join(_ASSETS_FONTS_DIR, "Inter-Regular.ttf"),
         "/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf",
         "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
         "/usr/share/fonts/truetype/freefont/FreeSans.ttf",
         "/Library/Fonts/Arial.ttf", "C:/Windows/Fonts/arial.ttf", "DejaVuSans.ttf",
     ],
     "mono": [
+        os.path.join(_ASSETS_FONTS_DIR, "JetBrainsMono-Bold.ttf"),
         "/usr/share/fonts/truetype/liberation/LiberationMono-Regular.ttf",
         "/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf",
         "/usr/share/fonts/truetype/freefont/FreeMono.ttf",
         "/Library/Fonts/Courier New.ttf", "C:/Windows/Fonts/cour.ttf", "DejaVuSansMono.ttf",
     ],
     "mono_bold": [
+        os.path.join(_ASSETS_FONTS_DIR, "JetBrainsMono-Bold.ttf"),
         "/usr/share/fonts/truetype/liberation/LiberationMono-Bold.ttf",
         "/usr/share/fonts/truetype/dejavu/DejaVuSansMono-Bold.ttf",
         "/usr/share/fonts/truetype/freefont/FreeMonoBold.ttf",
         "/Library/Fonts/Courier New Bold.ttf", "C:/Windows/Fonts/courbd.ttf", "DejaVuSansMono-Bold.ttf",
     ],
     "serif_bold": [
+        os.path.join(_ASSETS_FONTS_DIR, "PlayfairDisplay-Bold.ttf"),
         "/usr/share/fonts/truetype/liberation/LiberationSerif-Bold.ttf",
         "/usr/share/fonts/truetype/dejavu/DejaVuSerif-Bold.ttf",
         "/usr/share/fonts/truetype/freefont/FreeSerifBold.ttf",

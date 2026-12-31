@@ -245,16 +245,37 @@ def _resolve_sfx_file(kind: str, base_dir: str, sfx_cfg: dict, tmp_dir: str, cac
     if kind in cache:
         return cache[kind]
 
-    # 1. Cek apakah kind adalah path file .wav/.mp3 eksternal langsung
+    # 1. Cek apakah kind adalah path file .wav/.mp3 eksternal langsung atau nama preset di assets/sfx/
+    kind_key = str(kind or "").strip()
+    _sfx_preset_map = {
+        "whoosh": "whoosh.wav",
+        "paper": "paper_flip.wav",
+        "shutter": "camera_shutter.wav",
+        "camera": "camera_shutter.wav",
+        "marker": "marker_highlight.wav",
+        "highlight": "marker_highlight.wav",
+        "stamp": "stamp_thud.wav",
+        "thud": "stamp_thud.wav",
+        "typewriter": "typewriter.wav",
+        "tick": "typewriter.wav",
+        "boom": "low_boom.wav",
+        "pop": "data_pop.wav",
+        "glitch": "radio_static.wav",
+    }
+    engine_sfx_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), "assets", "sfx")
     cand_paths = [
-        kind,
-        os.path.join(base_dir, kind),
+        kind_key,
+        os.path.join(base_dir, kind_key),
     ]
+    mapped_wav = _sfx_preset_map.get(kind_key.lower())
+    if mapped_wav:
+        cand_paths.append(os.path.join(engine_sfx_dir, mapped_wav))
     sfx_dir = sfx_cfg.get("dir", "sfx")
     if sfx_dir:
-        cand_paths.append(os.path.join(base_dir, sfx_dir, kind))
-        if not kind.lower().endswith((".wav", ".mp3", ".ogg", ".flac")):
-            cand_paths.append(os.path.join(base_dir, sfx_dir, f"{kind}.wav"))
+        cand_paths.append(os.path.join(base_dir, sfx_dir, kind_key))
+        if not kind_key.lower().endswith((".wav", ".mp3", ".ogg", ".flac")):
+            cand_paths.append(os.path.join(base_dir, sfx_dir, f"{kind_key}.wav"))
+    cand_paths.append(os.path.join(engine_sfx_dir, f"{kind_key}.wav"))
 
     for p in cand_paths:
         if os.path.isfile(p):
@@ -527,6 +548,14 @@ def render_broadcast_audio_track(
     v_buf = load_audio_buffer(_resolve(v_file), target_sr=SAMPLE_RATE, max_duration=duration_sec) if v_file else None
     m_buf = load_audio_buffer(_resolve(m_file), target_sr=SAMPLE_RATE) if m_file else None
 
+    # P1D: Terapkan Broadcast Voice Mastering (HPF -> EQ -> Compressor -> Limiter) jika voice aktif
+    if v_buf is not None and bool(b_cfg.get("voice_mastering", True)) and float(np.max(np.abs(v_buf))) > 1e-4:
+        try:
+            from audio.voice_mastering import process_voice_stem
+            v_buf = process_voice_stem(v_buf, sr=SAMPLE_RATE)
+        except Exception as _exc:
+            logger.warning("[render_broadcast_audio_track] gagal menjalankan process_voice_stem(): %s", _exc)
+
     sfx_events = list(b_cfg.get("sfx_events", []))
     # Otomatis tambahkan foley untuk transisi map3d & stamp jika belum didefinisikan
     for idx, m_item in enumerate(scene_data.get("map3d", []) if isinstance(scene_data, dict) else []):
@@ -554,6 +583,25 @@ def render_broadcast_audio_track(
         ambience=amb_buf,
         config=cfg,
     )
+
+    # P1E: J-Cut & L-Cut transisi audio antar adegan jika ada >= 2 scene
+    if bool(b_cfg.get("jl_cuts", True)) and isinstance(scene_data, dict) and len(scene_data.get("scenes", []) or []) >= 2:
+        try:
+            from audio.audio_editor import apply_jl_cuts, get_scene_boundaries
+            boundaries = get_scene_boundaries(scene_data, sr=SAMPLE_RATE)
+            if boundaries:
+                res["master"] = apply_jl_cuts(
+                    res["master"],
+                    res.get("voice"),
+                    res.get("music"),
+                    scene_boundaries=boundaries,
+                    sr=SAMPLE_RATE,
+                    j_cut_sec=float(b_cfg.get("j_cut_sec", 0.5)),
+                    l_cut_sec=float(b_cfg.get("l_cut_sec", 0.3)),
+                )
+        except Exception as _exc:
+            logger.warning("[render_broadcast_audio_track] gagal menjalankan apply_jl_cuts(): %s", _exc)
+
     save_wav_16bit(out_wav_path, res["master"], sample_rate=SAMPLE_RATE)
     res["wav_path"] = out_wav_path
     return res

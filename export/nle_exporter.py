@@ -14,7 +14,7 @@ Penggunaan:
     export_premiere_xml(scene_doc, stems_dir="stems/", out_path="timeline.xml")
 
 Catatan: file video per-adegan harus tersedia di output/<slug>/scenes/scene_NNN.mp4
-         (dihasilkan oleh scene_cache_renderer.py). Jika tidak ada, slot diisi
+         (dihasilkan oleh act_renderer.py). Jika tidak ada, slot diisi
          sebagai "clip berwarna" (offline clip marker) agar timeline tetap valid.
 """
 

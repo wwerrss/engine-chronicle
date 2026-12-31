@@ -54,12 +54,16 @@ def run_production_pipeline(
     render_video: bool = True,
     proxy: bool = False,
     base_dir: str = ".",
+    export_nle: Optional[str] = None,
+    build_pack: bool = False,
+    channel: str = "GarisPetaID",
+    publish_pack_dir: str = "publish_pack",
 ) -> Dict[str, Any]:
     """
     Pipeline Produksi Master Chronicle V3:
       1. Export Visual Storyboard Contact Sheet (storyboard.png)
       2. Mix & Normalize Broadcast Audio Master (-14.0 LUFS stereo WAV)
-      3. Adaptasi & Render Multi-Format (16:9, 9:16, 1:1, 4:5)
+      3. Adaptasi & Render Multi-Format (16:9, 9:16, 1:1, 4:5) + opsional NLE XML
       4. Tulis Production Manifest JSON (manifest.json)
     """
     os.makedirs(out_dir, exist_ok=True)
@@ -80,6 +84,15 @@ def run_production_pipeline(
     )
 
     # 3. Multi-Format Scene & Video Render
+    engine_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    render_script = os.path.join(engine_root, "render.py")
+    if not os.path.isfile(render_script):
+        render_script = os.path.join(base_dir, "render.py")
+    geojson_cand = next((c for c in (
+        os.path.join(engine_root, "assets", "earth", "ne_50m_admin_0_countries.geojson"),
+        os.path.join(engine_root, "ne_50m_admin_0_countries.geojson"),
+        os.path.join(engine_root, "assets", "earth", "ne_110m_countries.geojson"),
+    ) if os.path.isfile(c)), "")
     deliverables: List[Dict[str, Any]] = []
     for fmt in formats:
         tag = fmt.replace(":", "x")
@@ -90,10 +103,10 @@ def run_production_pipeline(
 
         mp4_path = os.path.join(out_dir, f"chronicle_{tag}.mp4")
         rendered_ok = False
-        if render_video and os.path.isfile(os.path.join(base_dir, "render.py")):
+        if render_video and os.path.isfile(render_script):
             cmd = [
                 sys.executable,
-                os.path.join(base_dir, "render.py"),
+                render_script,
                 "--scene",
                 scene_json_path,
                 "--audio",
@@ -102,10 +115,24 @@ def run_production_pipeline(
                 mp4_path,
                 "--skip-validate",
             ]
+            if os.path.isfile(geojson_cand):
+                cmd.extend(["--geojson", geojson_cand])
             if proxy:
                 cmd.append("--proxy")
             proc = subprocess.run(cmd, cwd=base_dir, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
             rendered_ok = proc.returncode == 0 and os.path.isfile(mp4_path)
+
+        nle_files: Dict[str, str] = {}
+        if export_nle:
+            from export.nle_exporter import export_fcpxml, export_premiere_xml
+            if export_nle in ("fcpxml", "all"):
+                fcpx = os.path.join(out_dir, f"chronicle_{tag}.fcpxml")
+                export_fcpxml(adapted, stems_dir=out_dir, out_path=fcpx, scenes_dir=base_dir)
+                nle_files["fcpxml"] = fcpx
+            if export_nle in ("premiere", "all"):
+                pxml = os.path.join(out_dir, f"chronicle_{tag}_premiere.xml")
+                export_premiere_xml(adapted, stems_dir=out_dir, out_path=pxml, scenes_dir=base_dir)
+                nle_files["premiere"] = pxml
 
         deliverables.append({
             "aspect": fmt,
@@ -114,6 +141,7 @@ def run_production_pipeline(
             "scene_json": scene_json_path,
             "video_mp4": mp4_path if rendered_ok else None,
             "rendered": rendered_ok,
+            "nle": nle_files or None,
         })
 
     manifest = {
@@ -129,6 +157,23 @@ def run_production_pipeline(
         },
         "deliverables": deliverables,
     }
+
+    if build_pack:
+        try:
+            from export.publish_pack_builder import build_publish_pack
+
+            main_vid = next((d.get("video_mp4") for d in deliverables if d.get("aspect") == "16:9" and d.get("video_mp4")), None)
+            shorts_vid = next((d.get("video_mp4") for d in deliverables if d.get("aspect") == "9:16" and d.get("video_mp4")), None)
+            manifest["publish_pack"] = build_publish_pack(
+                scene_data=scene_data,
+                main_mp4=main_vid,
+                shorts_mp4=shorts_vid,
+                storyboard_png=sb_path,
+                channel=channel,
+                out_root=publish_pack_dir,
+            )
+        except Exception as _exc:
+            logger.warning("[run_production_pipeline] gagal membangun publish pack: %s", _exc)
 
     manifest_path = os.path.join(out_dir, "manifest.json")
     with open(manifest_path, "w", encoding="utf-8") as f:

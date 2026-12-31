@@ -1,26 +1,47 @@
-PANDUAN KONVERSI .SRT -> SCENE.JSON UNTUK ENGINE CHRONICLE V4
-================================================================
-Salin prompt berikut bersama isi file .srt Anda ke AI:
+PANDUAN KONVERSI .SRT -> SCENE.JSON UNTUK ENGINE CHRONICLE V5 (FULL EDITION)
+====================================================================================
+Salin seluruh prompt di bawah ini bersama isi file .srt Anda ke AI:
 
-Buatkan file scene.json lengkap untuk engine Chronicle V4 berdasarkan file .srt berikut.
-Aturan wajib:
-1. Sesuaikan bahasa label UI dengan bahasa naskah: gunakan "SUMBER:"/"LEGENDA" untuk naskah Indonesia, atau "SOURCE:"/"LEGEND" untuk naskah Inggris.
-2. Pada scene pembuka, gunakan transisi Globe 3D ke peta datar:
-   "globeTransition": [{"t": 0.0, "until": 2.6, "from_lon": <lon-40>, "from_lat": <lat+15>, "morph_from": 0.0, "morph_to": 1.0}]
-   dan "maskedTitle" di pojok kiri atas ("pos": [0.04, 0.05]).
-3. Pada setiap scene peta, aktifkan lapisan informatif NatGeo:
-   - "natgeoTerrain": [{"t": <start>, "style": "natgeo_dark", "opacity": 0.70}]
-   - "mapLabels": [{"t": <start>, "oceans": true, "countries": true, "cities": true}]
-   - "scaleBar": [{"t": <start>, "pos": [0.04, 0.91]}]
-   - "insetLocator": [{"t": <start>, "pos": [0.80, 0.72]}] (untuk zoom regional/lokal)
-4. Gunakan elemen visualisasi sesuai isi narasi:
-   - Sorot negara: "region": [{"t": <t>, "name": "<Nama Negara Inggris Natural Earth>", "fill": "#E11D48", "alpha": 0.45}]
-   - Perbandingan data antarnegara: "choropleth": [{"t": <t>, "values": {"Indonesia": 80, ...}, "ramp": "amber_red"}]
-   - Panah aliran perdagangan/militer/migrasi: "flowArrow": [{"t": <t>, "from": [lon1, lat1], "to": [lon2, lat2], "color": "#F59E0B", "width": 13, "label": "<INFO>"}]
-   - Peta titik: "dotMap": [{"t": <t>, "points": [{"lon": x, "lat": y, "value": 100, "label": "Kota"}]}]
-   - Angka/statistik: "statCounter": [{"t": <t>, "value": 45, "suffix": "%", "label": "<KETERANGAN>", "pos": [0.16, 0.72]}]
-   - Sengketa geopolitik: "disputeZone": [{"t": <t>, "preset": "natuna_utara|laut_cina_selatan|ambalat|kashmir|taiwan", "perspective": "neutral|indonesia|international"}]
-   - Kredit sumber: "sourceCard": [{"t": <t>, "source": "<Nama Sumber>", "year": "<Tahun>", "corner": "bottom-left"}]
-   - Foto arsip (otomatis dicari Colab): "archiveFrame": [{"t": <t>, "until": <until>, "query": "<kata kunci arsip>", "caption": "<keterangan>"}]
-   - Foto tokoh (otomatis dicari Colab): "image": [{"t": <t>, "until": <until>, "query": "<Nama Lengkap Tokoh>", "style": "archive", "pos": [0.24, 0.52], "width": 0.30}] + "interviewLowerThird"
-5. Masukkan teks .srt ke array "caption" tiap scene dengan menandai kata kunci penting memakai tanda bintang (*kata kunci*).
+Buatkan file `scene.json` yang lengkap, valid, dan kaya visual untuk engine dokumenter **Chronicle V5** berdasarkan naskah `.srt` yang saya berikan.
+
+### 1. ATURAN STRUKTUR & BAHASA WAJIB
+- Output harus berupa JSON valid dengan root key `"meta"` dan `"scenes"`.
+- Sesuaikan bahasa seluruh label UI (`sourceCard`, `mapLegend`, `lowerThird`, `dateStampBox`) dengan bahasa naskah:
+  - Naskah Indonesia -> gunakan `"SUMBER:"`, `"LEGENDA"`, `"BAB"`.
+  - Naskah Inggris -> gunakan `"SOURCE:"`, `"LEGEND"`, `"CHAPTER"`.
+- Masukkan teks `.srt` ke array `"caption"` di tiap scene dan tandai kata kunci terpenting menggunakan tanda bintang (`*kata kunci*`) agar otomatis disorot.
+- Pilih preset visual utama di `"meta.style"`: `"vox"` | `"johnny_harris"` | `"netflix"` | `"natgeo"` | `"cinema_4k"`.
+
+### 2. ARSITEKTUR VISUAL PER ADEGAN (GUNAKAN ELEMEN TERBARU CHRONICLE V5)
+Jangan hanya memakai 1-2 elemen dasar. Kombinasikan layer latar, subjek utama, anotasi, dan post-processing sesuai isi kalimat narasi:
+
+**A. Pembuka & Judul Bab (Opening / Chapter)**
+- Transisi Globe 3D ke peta datar: `"globeTransition": [{"t": 0.0, "until": 2.6, "from_lon": <lon-40>, "from_lat": <lat+15>, "morph_from": 0.0, "morph_to": 1.0}]`
+- Judul editorial: `"maskedTitle"` (`"pos": [0.04, 0.05]`), `"netflixTitle"`, `"classicSerifTitle"`, atau `"editorialReveal"`.
+- Arketipe sinematik V5: `"cinemaShotArchetype": [{"t": 0.0, "until": <dur>, "archetype": "geo_voyage|detective_board|tactical_hud|archive_print|evidence_hero|data_cinema|cinematic_motion", "intensity": 0.75}]`.
+
+**B. Peta, Kartografi NatGeo & Geopolitik**
+- Lapisan peta wajib: `"natgeoTerrain"`, `"mapLabels"`, `"scaleBar"`, `"insetLocator"`, `"adminBorders"`, `"riversLayer"`, `"mapLegend"`.
+- Penyorotan wilayah & sengketa: `"region"`, `"choropleth"`, `"disputeZone"`, `"zones"`, `"markerCircle"`.
+- Pergerakan rute & pin: `"flowArrow"`, `"flow"`, `"sketchArrow"`, `"inkCircle"`, `"mapPin3D"`, `"cityPin"`, `"dotMap"`.
+- Properti meja kartografi (untuk gaya tacticle/sejarah): `"brassCompass"`, `"antiqueTelescope"`.
+
+**C. Investigasi, Bukti & Arsip Sejarah (Evidence Board & Tactile Desk)**
+- Papan bukti & meja detektif: `"corkboard3D"`, `"boardCanvas"`, `"polaroidEvidence"`, `"redString"`, `"yarnConnection"`, `"deskSpotlight"`, `"deskLighting"`, `"deskProps"`, `"quillInkwell"`.
+- Stempel & arsip media: `"dateStampBox"`, `"postmarkStamp"`, `"archiveFrame"`, `"filmstripOverlay"`, `"sourceCard"`, `"image"`, `"lowerThird"`, `"interviewLowerThird"`.
+- Anotasi & teks kinetik: `"elbowCallout"`, `"inkReveal"`.
+
+**D. Data, Statistik & Perbandingan**
+- Grafik & komparasi: `"barChart"`, `"waffleGrid"` (untuk rasio seperti *1 dari 10*), `"splitScreen"` (untuk perbandingan A vs B / sebelum vs sesudah), `"statCounter"`, `"number"`.
+
+**E. Sinematografi, Atmosfer & Post-FX**
+- Atmosfer & cuaca: `"atmosphereParticles"`, `"volumetricClouds"`, `"rainStorm"`, `"audioWaveform"`.
+- Kamera & lensa: `"matchCut"`, `"cameraShake"`, `"motionBlur"`, `"lensFlare"`, `"lightLeak"`.
+- Grading & overlay layar: `"filmicGrade"`, `"lumetriGrade"`, `"boardPostFX"`, `"reconOverlay"`, `"scanlineOverlay"`, `"chromaticSplit"`, `"archiveGlitch"`.
+
+### 3. KONTROL AUDIO & SFX OTOMATIS
+- Engine V5 mendukung auto-foley & procedural SFX. Sertakan cue `"sfx"` pada elemen penting bila relevan: `"whoosh"`, `"pop"`, `"tick"`, `"stamp_thud"`, `"lock_clunk"`, `"parchment"`, `"cannon"`, `"sword_clash"`, `"war_drum"`, `"monsoon"`, `"coins"`, `"bell"`, `"crowd"`.
+
+### 4. KUALITAS OUTPUT
+- Pastikan `"t"` dan `"until"` setiap elemen berada di dalam rentang `"duration"` scene masing-masing (`0 <= t < until <= duration`).
+- Pastikan koordinat menggunakan format `[lon, lat]` untuk elemen peta dan rasio layar `[0.0..1.0, 0.0..1.0]` untuk elemen HUD/overlay.

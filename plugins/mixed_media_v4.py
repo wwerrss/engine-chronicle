@@ -14,6 +14,7 @@ import math
 import os
 import re
 from typing import Any, Dict, Optional, Tuple
+from PIL import Image, ImageDraw, ImageEnhance, ImageFilter
 logger = logging.getLogger(__name__)
 
 _TEX_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "assets", "textures")
@@ -67,8 +68,6 @@ def _safe_font(R, style: str, size: int):
         except Exception as _exc:
             logger.warning("[_safe_font] gagal memuat modul opsional (render): %s", _exc)
             return ImageFont.load_default()
-
-from PIL import Image, ImageDraw, ImageEnhance, ImageFilter
 
 try:
     from render import register_element
@@ -127,28 +126,29 @@ def draw_source_card(R, ctx, it):
         return
 
     yr = str(it.get("year", "")).strip()
-    prefix_src = "SOURCE" if _detect_scene_lang(ctx, it) == "en" else "SUMBER"
+    _loc = str(getattr(R, "locale", "") or (getattr(R, "meta", None) or {}).get("locale", "")).lower()
+    prefix_src = "SOURCE" if (_loc.startswith("en") or _detect_scene_lang(ctx, it) == "en") else "SUMBER"
     full_label = f"{prefix_src}: {src_txt}" + (f" ({yr})" if yr else "")
     k = R.k
     layer = Image.new("RGBA", (R.W, R.H), (0, 0, 0, 0))
     dr = ImageDraw.Draw(layer, "RGBA")
-    font = _safe_font(R, "mono_bold", max(10, int(11.5 * k)))
+    font = _safe_font(R, "mono_bold", max(18, int(22.0 * k)))
 
     tw = dr.textlength(full_label, font=font)
-    pad_x, pad_y = 11 * k, 6 * k
+    pad_x, pad_y = 16 * k, 10 * k
     bw = tw + pad_x * 2 + 6 * k
     bh = font.size + pad_y * 2
 
     corner = str(it.get("corner", "bottom-right")).lower()
     if "left" in corner:
-        bx = 24 * k
+        bx = 64 * k
     else:
-        bx = R.W - bw - 24 * k
+        bx = R.W - bw - 64 * k
 
     if "top" in corner:
         by = 24 * k
     else:
-        by = R.H - bh - 22 * k
+        by = R.H - bh - 48 * k
 
     # Hindari subtitle di bawah layar secara otomatis
     if hasattr(R, "box_overlaps") and R.box_overlaps((bx, by, bx + bw, by + bh), pad=4 * k):

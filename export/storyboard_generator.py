@@ -55,17 +55,26 @@ def _split_narration_beats(
     return beats
 
 
-def _detect_geo_focus(text: str, fallback_lon: float = 105.0, fallback_lat: float = -1.5) -> Tuple[float, float, str, str, str, str]:
+def _detect_geo_focus(text: str, fallback_lon: float = 20.0, fallback_lat: float = 15.0) -> Tuple[float, float, str, str, str, str]:
     low = text.lower()
     for kw, lon, lat, view, cat, kicker in _GEO_KEYWORDS:
         if kw in low:
             return lon, lat, view, cat, kicker, kw.upper()
-    return fallback_lon, fallback_lat, "regional", "economy", "SEKTOR GEOPOLITIK", "NUSANTARA"
+    try:
+        from maps.geo_resolver import resolve as _geo_resolve
+        res = _geo_resolve(text)
+        if res is not None and getattr(res, "source", "default") != "default":
+            kind = getattr(res, "kind", "regional")
+            view = "global" if res.span_deg >= 90.0 else ("regional" if res.span_deg >= 25.0 else "country")
+            return float(res.lon), float(res.lat), view, "economy", f"SECTOR // {str(kind).upper()}", str(res.name).upper()
+    except Exception:
+        pass
+    return fallback_lon, fallback_lat, "global", "economy", "PERSPEKTIF GLOBAL", "GLOBAL FOCUS"
 
 
 def generate_documentary_scene(
     narration_script: str,
-    title: str = "ANALISIS GEOPOLITIK MARITIM",
+    title: str = "DOKUMENTER UNIVERSAL",
     aspect: str = "16:9",
     fps: int = 30,
     words_per_sec: float = 2.4,
@@ -80,13 +89,26 @@ def generate_documentary_scene(
 
     total_dur = max(4.0, float(beats[-1]["until"]))
     w, h = (1080, 1920) if aspect == "9:16" else ((1080, 1080) if aspect == "1:1" else (1920, 1080))
-    hl = list(highlight_countries) if highlight_countries is not None else ["Indonesia"]
+    if highlight_countries is not None:
+        hl = list(highlight_countries)
+    else:
+        hl = []
+        try:
+            from maps.geo_resolver import resolve_script as _geo_resolve_script
+            for loc in _geo_resolve_script(narration_script):
+                if getattr(loc, "iso_a3", "") and getattr(loc, "kind", "") == "country":
+                    hl.append(loc.name)
+                elif getattr(loc, "iso_a3", ""):
+                    hl.append(loc.iso_a3)
+        except Exception:
+            pass
+        hl = list(dict.fromkeys(hl))
 
     map_shots: List[Dict[str, Any]] = []
     captions: List[Dict[str, Any]] = []
     sfx_events: List[Dict[str, Any]] = []
 
-    prev_lon, prev_lat, prev_view = 98.0, 2.0, "global"
+    prev_lon, prev_lat, prev_view = 20.0, 15.0, "global"
     route_waypoints: List[List[float]] = []
 
     for idx, b in enumerate(beats):
@@ -248,7 +270,7 @@ def render_storyboard_sheet(
         t_mid = 0.5 * (t_start + t_end)
 
         theme = str(sh.get("theme", DEFAULT_DOCUMENTARY_THEME))
-        hl = sh.get("highlight_countries", ["Indonesia"])
+        hl = sh.get("highlight_countries") or []
         c_to = sh.get("cam_to") or sh.get("cam_from") or {}
         tilt_deg = float(c_to.get("tilt_deg", 36.0))
         if "view" in c_to:

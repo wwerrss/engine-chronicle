@@ -90,6 +90,8 @@ def resolve_geojson_path(preferred_path: str = "ne_50m_admin_0_countries.geojson
     """Resolve GeoJSON path with automatic fallback to ne_110m_countries.geojson (or auto-download)."""
     candidates = [
         preferred_path,
+        os.path.join(ASSET_DIR, "ne_50m_admin_0_countries.geojson"),
+        os.path.join(os.path.dirname(ASSET_DIR), "earth", "ne_50m_admin_0_countries.geojson"),
         os.path.join(os.path.dirname(ASSET_DIR), "earth", "ne_110m_countries.geojson"),
         os.path.join(ASSET_DIR, "ne_110m_countries.geojson"),
         os.path.join(os.path.dirname(os.path.dirname(ASSET_DIR)), "ne_50m_admin_0_countries.geojson"),

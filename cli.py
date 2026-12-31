@@ -164,7 +164,7 @@ def build_arg_parser() -> argparse.ArgumentParser:
     ap.add_argument("--preview", type=float, nargs="+", default=None, help="simpan PNG pada detik tertentu lalu keluar")
     ap.add_argument("--no-audio", action="store_true")
     ap.add_argument("--init", action="store_true",
-                    help="tulis scene_contoh.json (demo + showcase v2 + contoh tiap elemen terdaftar/plugin) lalu keluar")
+                    help="tulis templat scene.json universal (atau --scene TARGET) mencakup elemen terdaftar lalu keluar")
     ap.add_argument("--schema", nargs="?", const="text", choices=["text", "md", "json"],
                     help="cetak dokumentasi skema semua elemen terdaftar (termasuk plugins/) lalu keluar")
     ap.add_argument("--extra-geojson", nargs="+", default=None, metavar="FILE",
@@ -179,28 +179,118 @@ def build_arg_parser() -> argparse.ArgumentParser:
     ap.add_argument("--no-plugins", action="store_true", help="jangan muat plugins/")
     ap.add_argument("--cache-mb", type=int, default=512, help="anggaran cache aset total (MB), dibagi per worker")
     ap.add_argument("--auto-media", action="store_true", help="unduh/resolusi media otomatis via auto_media_fetcher")
-    ap.add_argument("--use-cache", action="store_true", help="gunakan scene hash caching (export/scene_cache_renderer.py)")
+    ap.add_argument("--use-cache", action="store_true", help="gunakan resumable act renderer (export/act_renderer.py)")
     ap.add_argument("--force-rebuild", action="store_true", help="paksa render ulang semua segmen saat --use-cache aktif")
     ap.add_argument("--export-nle", choices=["fcpxml", "premiere", "all"], default=None, help="ekspor timeline NLE (.fcpxml / .xml)")
     ap.add_argument("--storyboard", default=None, metavar="PNG", help="render contact-sheet storyboard PNG lalu keluar")
     ap.add_argument("--multi-format", nargs="+", default=None, metavar="ASPECT", help="produksi multi-rasio (mis. 16:9 9:16)")
     ap.add_argument("--broadcast-audio", action="store_true", help="aktifkan broadcast mixer auto-ducking & LUFS normalization")
+    ap.add_argument("--export-stems", default=None, metavar="DIR", help="ekspor stem audio terpisah (VO, BGM_ducked, SFX, MASTER)")
     ap.add_argument("--from-script", default=None, metavar="TXT_OR_SRT", help="bangun scene & render otomatis dari naskah/SRT (produce_consistent_docu)")
     ap.add_argument("--map-mode", default="paper_parchment", help="gaya peta seragam untuk --from-script (paper_parchment|paper_dark|natgeo|satellite_3d)")
-    ap.add_argument("--compile-chapters", default=None, metavar="JSON", help="kompilasi JSON daftar babak menjadi scene + master audio (docu_studio)")
+    ap.add_argument("--compile-chapters", default=None, metavar="JSON", help="(deprecated) gunakan export/production_pipeline.py")
+    ap.add_argument("--project", default=None, metavar="ID", help="gunakan direktori proyek terisolasi di projects/<ID>/")
+    ap.add_argument("--init-project", default=None, metavar="NAME", help="buat workspace proyek baru terisolasi lalu keluar")
+    ap.add_argument("--health-check", action="store_true", help="periksa kesiapan FFmpeg, hardware GPU, modul inti, dan aset lalu keluar")
+    ap.add_argument("--ensure-assets", action="store_true", help="bangun/perbaiki pustaka aset standar (SFX, BGM, tekstur, props) lalu keluar")
+    ap.add_argument("--channel", default=None, help="profil channel (sociopia|GarisPetaID|MotivatebyM|SoundifyHQ)")
+    ap.add_argument("--mode", default=None, choices=["documentary", "non_documentary"], help="mode konten (documentary|non_documentary)")
+    ap.add_argument("--with-shorts", action="store_true", help="ekstrak dan render otomatis versi Shorts 9:16")
+    ap.add_argument("--publish-pack", action="store_true", help="rakit folder Publish Pack manual (video, thumbnail, METADATA_YOUTUBE.txt)")
+    ap.add_argument("--publish-pack-dir", default="publish_pack", help="direktori output Publish Pack")
     return ap
+
+
+def _export_stems_and_nle(args, data: dict, out: str, scene_dir: str) -> None:
+    """Ekspor stem audio terpisah & timeline NLE (FCPXML/Premiere XML) bila diminta."""
+    export_stems = getattr(args, "export_stems", None)
+    export_nle = getattr(args, "export_nle", None)
+    if not export_stems and not export_nle:
+        return
+
+    meta = data.get("meta", {}) if isinstance(data, dict) else {}
+    stem_base = os.path.splitext(out)[0]
+    vo_cand = getattr(args, "audio", None) or meta.get("audio")
+    if vo_cand and not os.path.isabs(vo_cand):
+        vo_cand = os.path.join(scene_dir, vo_cand)
+    vo_path = vo_cand if (vo_cand and os.path.isfile(vo_cand)) else None
+
+    bgm_cand = meta.get("music") or meta.get("bgm")
+    if bgm_cand and not os.path.isabs(bgm_cand):
+        rel_bgm = os.path.join(scene_dir, bgm_cand)
+        bgm_cand = rel_bgm if os.path.isfile(rel_bgm) else bgm_cand
+
+    stems_dir = export_stems or ""
+    if not stems_dir and export_nle and (vo_path or bgm_cand or getattr(args, "broadcast_audio", False)):
+        stems_dir = stem_base + "_stems"
+
+    if stems_dir:
+        try:
+            from v4_sound_designer import build_master_audio_with_stems
+            written = build_master_audio_with_stems(
+                scene_doc=data,
+                vo_path=vo_path,
+                music_path=bgm_cand,
+                stems_dir=stems_dir,
+            )
+            print(f"[stems] {len(written)} audio stem diekspor -> {stems_dir}")
+        except Exception as _st_exc:
+            logger.warning("[_export_stems_and_nle] gagal mengekspor stems: %s", _st_exc)
+
+    if export_nle:
+        from export.nle_exporter import export_fcpxml, export_premiere_xml
+        if export_nle in ("fcpxml", "all"):
+            export_fcpxml(data, stems_dir=stems_dir, out_path=stem_base + ".fcpxml", scenes_dir=scene_dir)
+            print(f"[nle] FCPXML diekspor -> {stem_base}.fcpxml")
+        if export_nle in ("premiere", "all"):
+            export_premiere_xml(data, stems_dir=stems_dir, out_path=stem_base + "_premiere.xml", scenes_dir=scene_dir)
+            print(f"[nle] Premiere XML diekspor -> {stem_base}_premiere.xml")
 
 
 def _handle_early_commands(args, plugin_dirs: list[str]) -> bool:
     if plugin_dirs:
         load_plugins(plugin_dirs)
+    if getattr(args, "health_check", False):
+        from colab_setup import detect_hardware, health_check
+        hw = detect_hardware()
+        hc = health_check()
+        print(json.dumps({"hardware": hw, "health": hc}, indent=2, ensure_ascii=False))
+        return True
+    if getattr(args, "ensure_assets", False):
+        from assets.generate_assets import generate_all
+        created = generate_all()
+        summary = {k: len(v) for k, v in created.items()}
+        print(f"[assets] Pustaka aset siap: {summary}")
+        return True
+    if getattr(args, "init_project", None):
+        from core.project_manager import create_project
+        dw, dh = aspect_size(args.aspect)
+        pm_meta = create_project(
+            args.init_project,
+            fps=int(args.fps or 30),
+            aspect=args.aspect or "16:9",
+            width=int(args.width or dw),
+            height=int(args.height or dh),
+            initial_scene=build_init_scene(),
+        )
+        print(f"[project] Proyek dibuat: {pm_meta.project_id} -> projects/{pm_meta.project_id}/scene.json")
+        return True
+    if getattr(args, "project", None):
+        from core.project_manager import DocuProject
+        proj = DocuProject(args.project)
+        proj.paths.ensure_dirs()
+        if args.scene == "scene.json":
+            args.scene = proj.paths.scene_json
+        if not args.out:
+            args.out = os.path.join(proj.paths.output_dir, f"{proj.project_id}.mp4")
     if args.schema:
         print_schema(args.schema)
         return True
     if args.init:
-        with open("scene_contoh.json", "w", encoding="utf-8") as f:
+        target_path = args.scene if args.scene else "scene.json"
+        with open(target_path, "w", encoding="utf-8") as f:
             json.dump(build_init_scene(), f, ensure_ascii=False, indent=2)
-        print("Ditulis: scene_contoh.json  (elemen terdaftar: " + ", ".join(e.name for e in sorted_elements()) + ")")
+        print(f"Ditulis: {target_path}  (elemen terdaftar: " + ", ".join(e.name for e in sorted_elements()) + ")")
         return True
     if getattr(args, "from_script", None):
         from produce_consistent_docu import produce_video
@@ -215,17 +305,7 @@ def _handle_early_commands(args, plugin_dirs: list[str]) -> bool:
         )
         return True
     if getattr(args, "compile_chapters", None):
-        from docu_studio import compile_documentary
-        with open(args.compile_chapters, "r", encoding="utf-8") as f_ch:
-            ch_payload = json.load(f_ch)
-        chapters = ch_payload if isinstance(ch_payload, list) else ch_payload.get("chapters", [])
-        compile_documentary(
-            chapters=chapters,
-            out_json=args.scene if args.scene != "scene.json" else "longform_scene.json",
-            out_wav=args.out if (args.out and args.out.endswith(".wav")) else "longform_master.wav",
-            vo_path=args.audio,
-        )
-        return True
+        raise SystemExit("--compile-chapters telah digantikan oleh export/act_renderer.py & export/production_pipeline.py")
     return False
 
 
@@ -258,26 +338,50 @@ def _prepare_and_validate_scene(args) -> dict | None:
             render_video=True,
             proxy=bool(args.proxy),
             base_dir=os.path.dirname(os.path.abspath(args.scene)),
+            export_nle=getattr(args, "export_nle", None),
         )
         return None
 
     if getattr(args, "use_cache", False) and args.preview is None:
-        from export.scene_cache_renderer import render_with_scene_cache
+        from export.act_renderer import render_acts_resumable
         c_out = args.out or data.get("meta", {}).get("out") or "output_dokumenter.mp4"
         c_aud = None if args.no_audio else (args.audio or data.get("meta", {}).get("audio") or "vo.wav")
         if c_aud and not os.path.exists(c_aud):
             c_aud = None
-        render_with_scene_cache(
-            scene_path=args.scene,
-            out_path=c_out,
-            audio_path=c_aud,
-            draft=bool(args.proxy),
-            ssaa=args.ssaa,
-            crf=args.crf,
-            geojson_path=args.geojson,
-            force_rebuild=bool(args.force_rebuild),
-        )
-        return None
+        meta = data.get("meta", {})
+        c_w = int(meta.get("width", 1920))
+        c_h = int(meta.get("height", 1080))
+        c_fps = int(meta.get("fps", 30))
+        if args.proxy:
+            c_w, c_h = max(320, c_w // 2), max(180, c_h // 2)
+        c_dir = os.path.join(os.path.dirname(os.path.abspath(c_out)), ".act_cache")
+        if args.force_rebuild and os.path.isdir(os.path.join(c_dir, "acts")):
+            import shutil
+            shutil.rmtree(os.path.join(c_dir, "acts"), ignore_errors=True)
+            st_p = os.path.join(c_dir, "render_state.json")
+            if os.path.isfile(st_p):
+                os.remove(st_p)
+        scenes = data.get("scenes") or []
+        act_ranges = [
+            (f"scene_{i + 1:03d}", float(sc.get("start", 0.0)), float(sc.get("end", float(sc.get("start", 0.0)) + 5.0)))
+            for i, sc in enumerate(scenes)
+        ]
+        if act_ranges:
+            render_acts_resumable(
+                scene_path=args.scene,
+                audio_path=c_aud,
+                out_dir=c_dir,
+                act_ranges=act_ranges,
+                final_mp4=c_out,
+                width=c_w,
+                height=c_h,
+                fps=c_fps,
+                ssaa=int(args.ssaa or 2),
+                crf=int(args.crf or 17),
+                geojson=args.geojson,
+            )
+            _export_stems_and_nle(args, data, c_out, os.path.dirname(os.path.abspath(args.scene)))
+            return None
 
     if not getattr(args, "skip_validate", False):
         try:
@@ -351,12 +455,14 @@ def _resolve_render_config(args, data: dict, plugin_dirs: list[str]) -> tuple:
 
 def _run_preview(args, data: dict, cfg: dict) -> None:
     R = Renderer(data, cfg)
+    out_dir = os.path.dirname(os.path.abspath(args.out)) if getattr(args, "out", None) else "."
+    os.makedirs(out_dir, exist_ok=True)
     for tp in args.preview:
         t0 = time.time()
         img = R.render(float(tp))
         if args.safe_zone:
             img = draw_safe_zone(img)
-        name = f"preview_{tp:07.2f}.png"
+        name = os.path.join(out_dir, f"preview_{tp:07.2f}.png")
         img.save(name)
         print(f"[preview] {name}  ({time.time() - t0:.2f}s)", flush=True)
 
@@ -384,16 +490,16 @@ def _build_ffmpeg_command(args, W: int, H: int, fps: float, audio: str | None, t
         cmd += ["-i", audio, "-map", "0:v:0", "-map", "1:a:0"]
     if v_encoder == "h264_nvenc":
         nv_preset = "p4" if args.preset in ("veryfast", "fast", "medium") else "p6"
-        cmd += ["-c:v", "h264_nvenc", "-preset", nv_preset, "-rc", "vbr", "-cq", str(args.crf), "-b:v", "0", "-pix_fmt", "yuv420p", "-r", f"{fps:g}"]
+        cmd += ["-c:v", "h264_nvenc", "-preset", nv_preset, "-rc", "vbr", "-cq", str(args.crf), "-b:v", "0", "-pix_fmt", "yuv420p", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-r", f"{fps:g}"]
     else:
-        cmd += ["-c:v", "libx264", "-preset", args.preset, "-crf", str(args.crf), "-pix_fmt", "yuv420p", "-r", f"{fps:g}"]
+        cmd += ["-c:v", "libx264", "-preset", args.preset, "-crf", str(args.crf), "-pix_fmt", "yuv420p", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-r", f"{fps:g}"]
     if audio:
         cmd += ["-c:a", "aac", "-b:a", "192k"]
     cmd += ["-movflags", "+faststart", "-t", f"{n_frames / fps:.3f}", out]
     return cmd, is_cuda
 
 
-def _encode_video_frames(args, data: dict, cfg: dict, cmd: list[str], f0: int, f1: int, n_frames: int, fps: float, out: str, scene_dir: str, is_cuda: bool) -> None:
+def _encode_video_frames(args, data: dict, cfg: dict, cmd: list[str], f0: int, f1: int, n_frames: int, fps: float, out: str, scene_dir: str, is_cuda: bool, audio: str | None = None) -> None:
     if is_cuda and args.workers <= 0:
         workers = 1
     else:
@@ -465,7 +571,8 @@ def _encode_video_frames(args, data: dict, cfg: dict, cmd: list[str], f0: int, f
             errlog.seek(0)
             raise SystemExit("ffmpeg gagal:\n" + errlog.read().decode("utf-8", "ignore")[-1500:])
         meta_a = data.get("meta", {})
-        use_bcast = bool(meta_a.get("broadcast_audio") or getattr(args, "broadcast_audio", False))
+        _skip_a = bool(getattr(args, "no_audio", False))
+        use_bcast = (not _skip_a) and bool(meta_a.get("broadcast_audio") or getattr(args, "broadcast_audio", False))
         if use_bcast:
             from audio_engine import render_broadcast_audio_track
             tmp_vid = out + ".pre_audio.mp4"
@@ -488,7 +595,7 @@ def _encode_video_frames(args, data: dict, cfg: dict, cmd: list[str], f0: int, f
                 for _tmp_f in (tmp_vid, tmp_wav):
                     if os.path.exists(_tmp_f):
                         os.remove(_tmp_f)
-        elif meta_a.get("bgm") or (meta_a.get("sfx") or {}).get("enabled"):
+        elif (not _skip_a) and (meta_a.get("bgm") or (meta_a.get("sfx") or {}).get("enabled")):
             from audio_engine import mux_audio_v2
             tmp_vid = out + ".pre_audio.mp4"
             os.replace(out, tmp_vid)
@@ -514,15 +621,7 @@ def _encode_video_frames(args, data: dict, cfg: dict, cmd: list[str], f0: int, f
             pool.terminate()
 
     print(f"[selesai] {out}  ({os.path.getsize(out) / 1e6:.1f} MB, {time.time() - t_begin:.0f}s)")
-    if getattr(args, "export_nle", None):
-        from export.nle_exporter import export_fcpxml, export_premiere_xml
-        stem_base = os.path.splitext(out)[0]
-        if args.export_nle in ("fcpxml", "all"):
-            export_fcpxml(data, stems_dir="", out_path=stem_base + ".fcpxml", scenes_dir=scene_dir)
-            print(f"[nle] FCPXML diekspor -> {stem_base}.fcpxml")
-        if args.export_nle in ("premiere", "all"):
-            export_premiere_xml(data, stems_dir="", out_path=stem_base + "_premiere.xml", scenes_dir=scene_dir)
-            print(f"[nle] Premiere XML diekspor -> {stem_base}_premiere.xml")
+    _export_stems_and_nle(args, data, out, scene_dir)
 
 
 def main() -> None:
@@ -539,7 +638,35 @@ def main() -> None:
         return
     print(f"[info] {W}x{H} @ {fps:g} fps | {n_frames} frame ({n_frames / fps:.1f}s) | audio: {audio or '-'} | keluaran: {out}", flush=True)
     cmd, is_cuda = _build_ffmpeg_command(args, W, H, fps, audio, t_start, n_frames, out)
-    _encode_video_frames(args, data, cfg, cmd, f0, f1, n_frames, fps, out, scene_dir, is_cuda)
+    _encode_video_frames(args, data, cfg, cmd, f0, f1, n_frames, fps, out, scene_dir, is_cuda, audio=audio)
+    shorts_mp4 = None
+    if getattr(args, "with_shorts", False):
+        try:
+            from export.shorts_extractor import extract_shorts_scene
+            shorts_json_path = os.path.join(os.path.dirname(os.path.abspath(out)), "scene_shorts_9x16.json")
+            extract_shorts_scene(data, out_json_path=shorts_json_path)
+            shorts_mp4 = os.path.splitext(out)[0] + "_shorts_9x16.mp4"
+            sh_cmd = [sys.executable, os.path.abspath(__file__), "--scene", shorts_json_path, "--out", shorts_mp4, "--skip-validate"]
+            if getattr(args, "no_audio", False):
+                sh_cmd.append("--no-audio")
+            elif audio:
+                sh_cmd.extend(["--audio", audio])
+            subprocess.run(sh_cmd, check=False)
+        except Exception as _exc:
+            logger.warning("[cli.main] gagal ekstrak/render shorts: %s", _exc)
+    if getattr(args, "publish_pack", False):
+        try:
+            from export.publish_pack_builder import build_publish_pack
+            ch = getattr(args, "channel", None) or (data.get("meta") or {}).get("channel") or "GarisPetaID"
+            build_publish_pack(
+                scene_data=data,
+                main_mp4=out,
+                shorts_mp4=shorts_mp4 if (shorts_mp4 and os.path.isfile(shorts_mp4)) else None,
+                channel=ch,
+                out_root=getattr(args, "publish_pack_dir", "publish_pack"),
+            )
+        except Exception as _exc:
+            logger.warning("[cli.main] gagal membangun publish pack: %s", _exc)
 
 __all__ = [
     "_RESAMPLE",

@@ -82,10 +82,22 @@ def load_audio_buffer(
             pass
 
     # Fallback decoding via ffmpeg
+    ffmpeg_bin = "ffmpeg"
+    try:
+        import shutil as _shutil
+        ffmpeg_bin = _shutil.which("ffmpeg") or ""
+        if not ffmpeg_bin:
+            import imageio_ffmpeg as _iiff
+            ffmpeg_bin = _iiff.get_ffmpeg_exe()
+    except Exception:
+        ffmpeg_bin = "ffmpeg"
+    if not ffmpeg_bin:
+        ffmpeg_bin = "ffmpeg"
+
     with tempfile.NamedTemporaryFile(suffix=".wav", delete=False) as tmp:
         tmp_wav = tmp.name
     try:
-        cmd = ["ffmpeg", "-y", "-v", "error", "-i", path]
+        cmd = [ffmpeg_bin, "-y", "-v", "error", "-i", path]
         if max_duration is not None:
             cmd += ["-t", f"{float(max_duration):.3f}"]
         cmd += ["-ar", str(target_sr), "-ac", "2", "-f", "wav", tmp_wav]

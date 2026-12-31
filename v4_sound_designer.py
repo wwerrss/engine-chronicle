@@ -371,3 +371,24 @@ def build_master_audio_with_stems(
         written.append(out_path)
 
     return written
+
+
+# --- Chronicle V5 Audio Extension Hook ---
+try:
+    from audio.viral_doc_audio import (
+        VIRAL_SFX_CATALOG as _VIRAL_SFX_CATALOG,
+        get_viral_sfx_stereo as _get_viral_sfx_stereo,
+        get_speech_pause_timestamps as _get_speech_pause_timestamps,
+        build_orchestral_score as _build_orchestral_score,
+    )
+    if callable(synthesize_foley):
+        _orig_synthesize_foley = synthesize_foley
+        def synthesize_foley(event_name: str, *args, **kwargs):
+            res = _orig_synthesize_foley(event_name, *args, **kwargs)
+            if res is None or (hasattr(res, "__len__") and len(res) == 0):
+                alt = _get_viral_sfx_stereo(event_name, target_sr=SAMPLE_RATE)
+                if alt is not None:
+                    return alt
+            return res
+except Exception as _v5_audio_exc:
+    logger.warning("[v5_audio_hook] opsional dilewati: %s", _v5_audio_exc)
