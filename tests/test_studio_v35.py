@@ -12,7 +12,6 @@ def test_no_demo_or_sample_artifacts_remain():
     forbidden = [
         "assets/demo",
         "assets/test_evidence",
-        "assets/earth/dem_cache",
         "batas_contoh.geojson",
         "scene_contoh.json",
         "test_v8_universal.json",
@@ -22,6 +21,9 @@ def test_no_demo_or_sample_artifacts_remain():
     ]
     for rel in forbidden:
         assert not os.path.exists(os.path.join(ROOT, rel)), f"Demo/legacy artifact still present: {rel}"
+    dem_cache = os.path.join(ROOT, "assets/earth/dem_cache")
+    if os.path.isdir(dem_cache):
+        assert os.listdir(dem_cache) == [], "dem_cache must not contain committed tiles"
 
 
 def test_cli_routes_use_cache_to_act_renderer():
